@@ -28,8 +28,8 @@ describe("checkEmpty", () => {
         expect(checkEmpty(params)).toBe(true)
     })
 
-    it("returns false when department array has items", () => {
-        const params = { keyword: "", department: [101] }
+    it("returns false when departmentCode array has items", () => {
+        const params = { keyword: "", departmentCode: ["CS"] }
         expect(checkEmpty(params)).toBe(false)
     })
 
@@ -52,7 +52,7 @@ describe("checkEmpty", () => {
         const params = {
             keyword: "",
             type: [],
-            department: [],
+            departmentCode: [],
             level: [],
         }
         expect(checkEmpty(params)).toBe(true)

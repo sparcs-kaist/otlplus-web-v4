@@ -10,7 +10,6 @@ import FlexWrapper from "@/common/primitives/FlexWrapper"
 import Icon from "@/common/primitives/Icon"
 import Typography from "@/common/primitives/Typography"
 import { type TimeBlock } from "@/common/schemas/timeblock"
-import { useAPI } from "@/utils/api/useAPI"
 
 import Button from "../Button"
 import SearchFilterArea, {
@@ -19,11 +18,10 @@ import SearchFilterArea, {
     isSingleSelectOption,
 } from "./SearchFilterArea"
 import TextInput from "./TextInput"
-import resolveDepartmentIds from "./resolveDepartmentIds"
 
 export type SearchParamsType = {
     type?: string[]
-    department?: number[]
+    departmentCode?: string[]
     level?: number[]
     term?: number
     time?: TimeBlock
@@ -58,8 +56,6 @@ function SearchArea<const ops extends readonly SearchOptions[]>({
 }: SearchAreaProps<ops>) {
     const { t } = useTranslation()
     const theme = useTheme()
-
-    const { query } = useAPI("GET", "/department-options")
 
     const [open, setOpen] = useState<boolean>(false)
     const [value, setValue] = useState<string>("")
@@ -97,13 +93,6 @@ function SearchArea<const ops extends readonly SearchOptions[]>({
 
     function handleSubmit(chipsOptions: ExportDataType, textValue: string) {
         const searchParams = getSearchParams(chipsOptions, textValue)
-        const selectedDepartmentCount = chipsOptions.department?.length ?? 0
-        const resolvedDepartmentCount = searchParams.department?.length ?? 0
-
-        if (selectedDepartmentCount !== resolvedDepartmentCount) {
-            alert(t("common.search.departmentUnavailable"))
-            return
-        }
 
         setOpen(false)
         onSearch(searchParams)
@@ -121,6 +110,10 @@ function SearchArea<const ops extends readonly SearchOptions[]>({
 
                 if (value != undefined) {
                     if (key == "time") result[key] = value as TimeBlock
+                    else if (key == "department")
+                        result.departmentCode = (value as [string, string][]).map(
+                            (x) => x[0],
+                        )
                     else {
                         if (isSingleSelectOption(key))
                             result[key] = (value as [any, string])[0]
@@ -128,13 +121,6 @@ function SearchArea<const ops extends readonly SearchOptions[]>({
                             result[key] = (value as [any, string][]).map(
                                 (x) => x[0],
                             ) as any
-                        if (key == "department") {
-                            // 미해석 학과를 남기면 소비 측 val.toString()에서 크래시난다
-                            result[key] = resolveDepartmentIds(
-                                result[key] ?? [],
-                                query.data?.departments,
-                            )
-                        }
                     }
                 }
             },

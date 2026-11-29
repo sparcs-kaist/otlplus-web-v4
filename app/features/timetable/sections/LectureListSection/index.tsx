@@ -255,7 +255,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
                 year,
                 semester,
                 keyword: param.keyword ?? "",
-                department: param.department ?? "",
+                department: param.departmentCode ?? "",
                 type: param.type ?? "",
                 level: param.level ?? "",
             })
