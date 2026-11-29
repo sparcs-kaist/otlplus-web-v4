@@ -5,6 +5,7 @@ export const search = {
     submit: "검색",
     level: "학년",
     department: "학과",
+    departmentPriorityHelp: "전공·관심 학과가 먼저 표시됩니다.",
     term: "기간",
     time: "시간",
     all: "전체",

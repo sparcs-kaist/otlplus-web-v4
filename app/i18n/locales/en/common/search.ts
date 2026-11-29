@@ -5,6 +5,7 @@ export const search = {
     submit: "Search",
     level: "Grade",
     department: "Department",
+    departmentPriorityHelp: "Your major and interested departments appear first.",
     term: "Term",
     time: "Time",
     all: "All",

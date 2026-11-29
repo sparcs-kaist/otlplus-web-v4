@@ -18,69 +18,82 @@ export const getTypeOptions = () =>
         ["ETC", "common.type.etcShort"],
     ] as const
 
-type DepartmentTuple = readonly [string, string, number]
-type DepartmentPair = readonly [string, string]
+const DepartmentOptions = [
+    ["HSS", "common.department.hssShort"],
+    ["CE", "common.department.ceShort"],
+    ["BTM", "common.department.btmShort"],
+    ["ME", "common.department.meShort"],
+    ["PH", "common.department.phShort"],
+    ["BiS", "common.department.bisShort"],
+    ["IE", "common.department.ieShort"],
+    ["ID", "common.department.idShort"],
+    ["BS", "common.department.bsShort"],
+    ["MAS", "common.department.masShort"],
+    ["NQE", "common.department.nqeShort"],
+    ["EE", "common.department.eeShort"],
+    ["CS", "common.department.csShort"],
+    ["AE", "common.department.aeShort"],
+    ["CH", "common.department.chShort"],
+    ["CBE", "common.department.cbeShort"],
+    ["MS", "common.department.msShort"],
+    ["TS", "common.department.tsShort"],
+    ["SS", "common.department.ssShort"],
+    ["BCS", "common.department.bcsShort"],
+    ["AIC", "common.department.aicShort"],
+    ["ETC", "common.department.etcShort"],
+] as const
 
-export const getDepartmentOptions = () => {
-    const list: DepartmentTuple[] = [
-        ["HSS", "common.department.hssShort", 200],
-        ["CE", "common.department.ceShort", 500],
-        ["BTM", "common.department.btmShort", 500],
-        ["ME", "common.department.meShort", 500],
-        ["PH", "common.department.phShort", 500],
-        ["BiS", "common.department.bisShort", 500],
-        ["IE", "common.department.ieShort", 500],
-        ["ID", "common.department.idShort", 500],
-        ["BS", "common.department.bsShort", 500],
-        ["MAS", "common.department.masShort", 500],
-        ["NQE", "common.department.nqeShort", 500],
-        ["EE", "common.department.eeShort", 500],
-        ["CS", "common.department.csShort", 500],
-        ["AE", "common.department.aeShort", 500],
-        ["CH", "common.department.chShort", 500],
-        ["CBE", "common.department.cbeShort", 500],
-        ["MS", "common.department.msShort", 500],
-        ["TS", "common.department.tsShort", 500],
-        ["SS", "common.department.ssShort", 500],
-        ["BCS", "common.department.bcsShort", 500],
-        ["AIC", "common.department.aicShort", 500],
-        ["ETC", "common.department.etcShort", 900],
-    ]
+export const getDepartmentOptions = () => DepartmentOptions
 
-    const departments = [
-        ...[...list]
-            .sort((a, b) => a[2] - b[2] || a[1].localeCompare(b[1]))
-            .map(
-                ([code, label]) =>
-                    [code, label] as const satisfies readonly [typeof code, string],
-            ),
-    ] as const
+export function resolveDepartmentPriorityCodes(
+    userDepartments: readonly { id: number; code?: string }[],
+    departmentOptions: readonly { id: number; code: string }[],
+): string[] {
+    const codesById = new Map(
+        departmentOptions.map(({ id, code }) => [id, code] as const),
+    )
 
-    // 임시 방편, 추후 더 정확한 로직 만들겠음
+    return Array.from(
+        new Set(
+            userDepartments.flatMap(({ id, code }) => {
+                const resolvedCode = code ?? codesById.get(id)
+                return resolvedCode === undefined ? [] : [resolvedCode]
+            }),
+        ),
+    )
+}
+
+export function prioritizeDepartmentOptions<
+    T extends readonly (readonly [code: string, label: string])[],
+>(options: T, priorityCodes: readonly string[]): T {
+    const optionsByCode = new Map(options.map((option) => [option[0], option]))
+    const prioritizedCodes = new Set<string>()
+    const prioritized = priorityCodes.flatMap((code) => {
+        const option = optionsByCode.get(code)
+        if (option === undefined || prioritizedCodes.has(code)) return []
+
+        prioritizedCodes.add(code)
+        return [option]
+    })
+
     return [
-        ["HSS", "common.department.hssShort"],
-        ["CE", "common.department.ceShort"],
-        ["BTM", "common.department.btmShort"],
-        ["ME", "common.department.meShort"],
-        ["PH", "common.department.phShort"],
-        ["BiS", "common.department.bisShort"],
-        ["IE", "common.department.ieShort"],
-        ["ID", "common.department.idShort"],
-        ["BS", "common.department.bsShort"],
-        ["MAS", "common.department.masShort"],
-        ["NQE", "common.department.nqeShort"],
-        ["EE", "common.department.eeShort"],
-        ["CS", "common.department.csShort"],
-        ["AE", "common.department.aeShort"],
-        ["CH", "common.department.chShort"],
-        ["CBE", "common.department.cbeShort"],
-        ["MS", "common.department.msShort"],
-        ["TS", "common.department.tsShort"],
-        ["SS", "common.department.ssShort"],
-        ["BCS", "common.department.bcsShort"],
-        ["AIC", "common.department.aicShort"],
-        ["ETC", "common.department.etcShort"],
-    ] as const
+        ...prioritized,
+        ...options.filter(([code]) => !prioritizedCodes.has(code)),
+    ] as unknown as T
+}
+
+export function remapDepartmentSelection(
+    previousOptions: readonly (readonly [code: string, label: string])[],
+    nextOptions: readonly (readonly [code: string, label: string])[],
+    previousSelection: readonly boolean[],
+): boolean[] {
+    const selectedCodes = new Set(
+        previousOptions.flatMap(([code], index) =>
+            previousSelection[index] ? [code] : [],
+        ),
+    )
+
+    return nextOptions.map(([code]) => selectedCodes.has(code))
 }
 
 export const getLevelOptions = () =>
