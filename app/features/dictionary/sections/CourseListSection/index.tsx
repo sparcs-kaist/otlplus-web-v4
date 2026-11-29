@@ -120,7 +120,7 @@ function CourseListSection({
         const param: SearchParamsType = {
             keyword: searchParams.get("keyword") || "",
             type: searchParams.getAll("type"),
-            department: searchParams.getAll("department").map((dept) => parseInt(dept)),
+            departmentCode: searchParams.getAll("departmentCode"),
             level: searchParams.getAll("level").map((lvl) => parseInt(lvl)),
         }
         if (term !== undefined) {
@@ -167,7 +167,7 @@ function CourseListSection({
         scrollRef.current?.scrollTo(0, 0)
         trackEvent("Search Courses", {
             keyword: param.keyword ?? "",
-            department: param.department ?? "",
+            department: param.departmentCode ?? "",
             type: param.type ?? "",
             level: param.level ?? "",
             term: param.term ?? "",

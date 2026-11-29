@@ -144,6 +144,7 @@ const Header: React.FC = () => {
                 name: resolvedUserInfo.name,
                 studentNumber: resolvedUserInfo.studentNumber,
                 majorDepartments: resolvedUserInfo.majorDepartments,
+                interestedDepartments: resolvedUserInfo.interestedDepartments,
             })
             identifyUser({
                 id: resolvedUserInfo.id,
