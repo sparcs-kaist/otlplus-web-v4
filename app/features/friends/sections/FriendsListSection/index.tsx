@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import type { Ref } from "react"
 
 import styled from "@emotion/styled"
 import SearchIcon from "@mui/icons-material/Search"
@@ -10,7 +10,10 @@ import FlexWrapper from "@/common/primitives/FlexWrapper"
 import Icon from "@/common/primitives/Icon"
 import Typography from "@/common/primitives/Typography"
 import type { Friend, FriendListItem } from "@/common/schemas/friend"
-import FriendRow, { friendRowStyles } from "@/features/friends/components/FriendRow"
+import FriendRow, {
+    friendRowStyles,
+    scrollSelectedRowIntoView,
+} from "@/features/friends/components/FriendRow"
 
 const SidebarHeading = styled(Typography)`
     align-self: center;
@@ -112,6 +115,10 @@ const Empty = styled(FlexWrapper)`
 `
 interface FriendsListSectionProps {
     friends: FriendListItem[]
+    totalCount: number
+    search: string
+    onSearch: (value: string) => void
+    searchRef: Ref<HTMLInputElement>
     showSchedule: boolean
     selectedFriendId: number | null
     onSelect: (id: number | null) => void
@@ -121,6 +128,10 @@ interface FriendsListSectionProps {
 
 export default function FriendsListSection({
     friends,
+    totalCount,
+    search,
+    onSearch,
+    searchRef,
     showSchedule,
     selectedFriendId,
     onSelect,
@@ -128,19 +139,11 @@ export default function FriendsListSection({
     onInvite,
 }: FriendsListSectionProps) {
     const { t } = useTranslation()
-    const [search, setSearch] = useState("")
-    const filtered = useMemo(
-        () =>
-            friends.filter(({ name }) =>
-                name.toLowerCase().includes(search.toLowerCase()),
-            ),
-        [friends, search],
-    )
 
     return (
         <FriendListLayout direction="column" gap={12} align="stretch">
             <SidebarHeading type="Big" color="Text.default" role="heading" aria-level={2}>
-                {t("friends.friendList", { count: friends.length })}
+                {t("friends.friendList", { count: totalCount })}
             </SidebarHeading>
             <StyledDivider />
             <SearchBox>
@@ -148,14 +151,19 @@ export default function FriendsListSection({
                     <SearchIcon />
                 </Icon>
                 <SearchInput
+                    autoComplete="off"
+                    ref={searchRef}
                     value={search}
-                    handleChange={setSearch}
+                    handleChange={onSearch}
                     placeholder={t("friends.searchPlaceholder")}
                     aria-label={t("friends.searchPlaceholder")}
                 />
             </SearchBox>
             <FriendList>
                 <MyTimetableButton
+                    ref={
+                        selectedFriendId === null ? scrollSelectedRowIntoView : undefined
+                    }
                     type="button"
                     $selected={selectedFriendId === null}
                     aria-pressed={selectedFriendId === null}
@@ -163,19 +171,17 @@ export default function FriendsListSection({
                 >
                     {t("friends.myTimetable")}
                 </MyTimetableButton>
-                {filtered.map((friend) => (
+                {friends.map((friend) => (
                     <FriendRow
                         key={friend.id}
                         friend={friend}
                         showSchedule={showSchedule}
                         selected={selectedFriendId === friend.id}
-                        onSelect={() =>
-                            onSelect(selectedFriendId === friend.id ? null : friend.id)
-                        }
+                        onSelect={() => onSelect(friend.id)}
                         onDelete={() => onDelete(friend)}
                     />
                 ))}
-                {!filtered.length && (
+                {!friends.length && (
                     <Empty direction="column" gap={0} align="center">
                         <Typography type="Small" color="Text.disable">
                             {t("friends.noFriends")}

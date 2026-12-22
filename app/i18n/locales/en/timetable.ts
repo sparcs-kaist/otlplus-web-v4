@@ -15,6 +15,8 @@ export const timetable = {
     temporaryTimetable: "Timetable",
     examTimetable: "Exam Timetable",
     addLectureConflict: "This overlaps an existing lecture or custom block.",
+    pasteSemesterMismatch:
+        "Lectures can only be pasted into the same semester. Switch to {{semester}} {{year}} and paste again.",
     pasteLectureConflict:
         "Some items overlap. Replace the existing lectures or custom blocks and paste?",
     myTimeTableLectureAddWarning: "Cannot add lectures to My Timetable.",
@@ -30,6 +32,7 @@ export const timetable = {
     competitionRate: "Competition",
     noTimeInfo: "No Time Info",
     numSelected: " Lectures Selected",
+    noTitle: "No Title",
     shortcuts: {
         modalTitle: "Keyboard Shortcuts",
         lectureSection: "Lecture & Custom Block Editing",

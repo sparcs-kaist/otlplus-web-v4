@@ -9,11 +9,19 @@ import type { TimeBlock } from "@/common/schemas/timeblock"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { extractLectures } from "@/utils/timetable/timetableItems"
 
+type TimetableClipboard = { items: TimetableItem[] } & (
+    | { sourceKey: string; friendSource?: never }
+    | {
+          sourceKey?: never
+          friendSource: { userId: number; year: number; semester: SemesterEnum }
+      }
+)
+
 interface TimetableUIState {
     // 1. 시간표 & 리스트 상호작용
     hoveredItems: TimetableItem[]
     selectedItems: TimetableItem[]
-    clipboard: { items: TimetableItem[]; sourceKey: string } | null
+    clipboard: TimetableClipboard | null
     timeFilter: TimeBlock | null
 
     // 2. 검색 상태 (단축키 훅과 리스트 섹션 공유용)

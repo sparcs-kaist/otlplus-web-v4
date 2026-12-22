@@ -152,6 +152,9 @@ async function setup(page: Page, language = "ko") {
             path === "/api/v2/timetables/shared" ||
             /^\/api\/v2\/friends\/\d+\/timetables\/shared$/.test(path)
         ) {
+            const owner = friends.find(
+                ({ id }) => path === `/api/v2/friends/${id}/timetables/shared`,
+            )
             json =
                 year === 2025
                     ? {
@@ -176,7 +179,7 @@ async function setup(page: Page, language = "ko") {
                       : {
                             timetableType: "timetable",
                             timetableId: 42,
-                            name: "공유 시간표",
+                            name: owner ? `${owner.name} 공유 시간표` : "공유 시간표",
                             year,
                             semester: term,
                             lectures:
@@ -331,6 +334,45 @@ for (const width of [390, 1440]) {
     })
 }
 
+test("arrow keys cycle through my timetable and visible search results", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 740 })
+    await setup(page)
+    const search = page.getByRole("textbox", { name: "검색", exact: true })
+    await search.focus()
+    await page.keyboard.press("ArrowUp")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("내 시간표")
+    await page.keyboard.press("ArrowDown")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("김희진")
+    await expect(search).toBeFocused()
+    await search.fill("수")
+
+    const move = async (key: "ArrowUp" | "ArrowDown", name: string) => {
+        await page.keyboard.press(key)
+        await expect(search).toHaveValue("수")
+        await expect(page.getByRole("tablist")).toHaveAccessibleName(name)
+        const row = page.getByRole("button", { name: new RegExp(`^${name}`) })
+        const own = name === "내 시간표"
+        await expect(row).toHaveAttribute(own ? "aria-pressed" : "aria-current", "true")
+        await expect(row).toBeInViewport({ ratio: 0.99 })
+        const title = own ? "공유 시간표" : `${name} 공유 시간표`
+        await expect(page.getByText(title, { exact: true })).toBeVisible()
+    }
+
+    for (const focused of [true, false]) {
+        if (!focused) await page.getByRole("heading", { name: /친구 목록/ }).click()
+        await move("ArrowDown", "내 시간표")
+        await move("ArrowDown", "김교수")
+        await move("ArrowDown", "박지수")
+        await move("ArrowUp", "김교수")
+        await move("ArrowUp", "내 시간표")
+        await move("ArrowUp", "정민수")
+        if (focused) await expect(search).toBeFocused()
+        else await expect(search).not.toBeFocused()
+    }
+})
+
 test("desktop matches the friends layout and exact-lecture overlap treatment", async ({
     page,
 }) => {
@@ -452,8 +494,10 @@ for (const viewport of [
         ).toBeVisible()
         await page.getByRole("tab", { name: "2026 가을학기" }).click()
         await page.locator("[data-lecture-id='7'] .lecture-tile").first().click()
-        const lectureDialog = page.getByRole("dialog", { name: "겹강 확인" })
+        const lectureDialog = page.getByRole("dialog", { name: "과목 상세" })
         await expect(lectureDialog).toBeVisible()
+        await lectureDialog.getByRole("button", { name: "닫기", exact: true }).focus()
+        await page.keyboard.press("ArrowUp")
         await expect(lectureDialog.getByText("CS206 (A)", { exact: true })).toBeVisible()
         await expect(
             lectureDialog.getByText("기본 개념부터", { exact: false }),
@@ -463,6 +507,7 @@ for (const viewport of [
             path: `${screenshotDirectory}/${viewport.name}-detail.png`,
         })
         await lectureDialog.getByRole("button", { name: "닫기", exact: true }).click()
+        await expect(page.getByRole("tablist")).toHaveAccessibleName("김교수")
         await page.locator(".custom-block-tile").first().click()
         const customDialog = page.getByRole("dialog", { name: "일정 상세" })
         await expect(customDialog).toBeVisible()
@@ -519,7 +564,7 @@ for (const viewport of [
             await unsharedTile.click()
             if (viewport.name === "mobile") {
                 await expect(
-                    page.getByRole("dialog", { name: "Classmates" }),
+                    page.getByRole("dialog", { name: "Lecture details" }),
                 ).toBeVisible()
                 await page.keyboard.press("Escape")
             }

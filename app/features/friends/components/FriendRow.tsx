@@ -18,6 +18,10 @@ import type { FriendListItem } from "@/common/schemas/friend"
 import { invalidateFriendQueries } from "@/features/friends/friendQueries"
 import { useAPI } from "@/utils/api/useAPI"
 
+export function scrollSelectedRowIntoView(row: HTMLElement | null) {
+    row?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+}
+
 export const friendRowStyles = ({
     theme,
     $selected,
@@ -85,12 +89,14 @@ function FriendRow({
 
     return (
         <FriendRowWrapper
+            ref={selected ? scrollSelectedRowIntoView : undefined}
             $selected={selected}
             direction="row"
             gap={8}
             align="center"
             padding="8px 8px 8px 12px"
             role="button"
+            aria-current={selected}
             tabIndex={0}
             onClick={onSelect}
             onKeyDown={(event) => {

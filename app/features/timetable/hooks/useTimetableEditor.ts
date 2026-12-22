@@ -108,7 +108,12 @@ export function useTimetableEditor({
     useEffect(() => {
         authGeneration.current += 1
         histories.current = {}
-        useTimetableUIStore.getState().setClipboard(null)
+        const state = useTimetableUIStore.getState()
+        if (
+            !state.clipboard?.friendSource ||
+            state.clipboard.friendSource.userId !== user?.id
+        )
+            state.setClipboard(null)
         refresh()
     }, [status, user?.id])
 

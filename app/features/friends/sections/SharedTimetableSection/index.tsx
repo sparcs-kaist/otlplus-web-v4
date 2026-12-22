@@ -10,6 +10,7 @@ import Typography from "@/common/primitives/Typography"
 import Widget from "@/common/primitives/Widget"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import TabButton from "@/features/timetable/sections/TabsRowSubSection/TabButton"
+import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { media } from "@/styles/themes/media"
 import { getTimetableItemTimes } from "@/utils/timetable/timetableItems"
 import useIsDevice from "@/utils/useIsDevice"
@@ -65,8 +66,8 @@ type Props = {
     hasLoadError: boolean
     timetableItems: TimetableItem[]
     overlappedLectureIds: number[]
-    selectedItem: TimetableItem | null
-    onSelectItem: (item: TimetableItem | null) => void
+    selectedItems: TimetableItem[]
+    onSelectItem: (item: TimetableItem, event?: React.PointerEvent) => void
     onHoverItem: (item: TimetableItem) => void
     onLeaveItem: () => void
 }
@@ -80,13 +81,14 @@ export default function SharedTimetableSection({
     hasLoadError,
     timetableItems,
     overlappedLectureIds,
-    selectedItem,
+    selectedItems,
     onSelectItem,
     onHoverItem,
     onLeaveItem,
 }: Props) {
     const { t } = useTranslation()
     const isTablet = useIsDevice("tablet")
+    const flashItemKeys = useTimetableUIStore((state) => state.flashItemKeys)
     // 모바일에서는 주말 일정이 없으면 토·일 열을 숨긴다
     const hasWeekend = useMemo(
         () =>
@@ -160,8 +162,9 @@ export default function SharedTimetableSection({
                         displayedDayCount={displayedDayCount}
                         needTimeFilter={false}
                         needItemDeletable={false}
-                        selectedItems={selectedItem ? [selectedItem] : []}
-                        onItemSelect={(item) => onSelectItem(item)}
+                        selectedItems={selectedItems}
+                        flashItemKeys={flashItemKeys ?? undefined}
+                        onItemSelect={onSelectItem}
                         onItemHover={onHoverItem}
                         onItemLeave={onLeaveItem}
                     />
