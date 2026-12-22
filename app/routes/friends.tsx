@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import styled from "@emotion/styled"
 import GroupIcon from "@mui/icons-material/Group"
+import ShareIcon from "@mui/icons-material/Share"
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
@@ -142,6 +143,7 @@ function positiveInteger(value: string | null) {
 export default function FriendsPage() {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
+    const isMobile = useIsDevice("mobile")
     const isTablet = useIsDevice("tablet")
     const isDesktop = useIsDevice("desktop")
     const { user, status } = useUserStore()
@@ -508,6 +510,11 @@ export default function FriendsPage() {
         )
     }
 
+    const openInvite = () => {
+        setFriendListOpen(false)
+        setInviteOpen(true)
+    }
+
     const friendList = (
         <FriendsListSection
             friends={filteredFriends}
@@ -522,10 +529,7 @@ export default function FriendsPage() {
                 setFriendListOpen(false)
                 setDeletingFriend(friend)
             }}
-            onInvite={() => {
-                setFriendListOpen(false)
-                setInviteOpen(true)
-            }}
+            onInvite={isMobile ? undefined : openInvite}
         />
     )
 
@@ -591,6 +595,19 @@ export default function FriendsPage() {
                             </Icon>
                             {t("friends.selectFriend")}
                         </MobileAction>
+                        {isMobile && (
+                            <MobileAction
+                                type="button"
+                                aria-haspopup="dialog"
+                                aria-expanded={inviteOpen}
+                                onClick={openInvite}
+                            >
+                                <Icon size={18}>
+                                    <ShareIcon />
+                                </Icon>
+                                {t("friends.addFriend")}
+                            </MobileAction>
+                        )}
                     </MobileOnly>
                     <SharedTimetableSection
                         tabs={timetableTabs}

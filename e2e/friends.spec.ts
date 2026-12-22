@@ -140,6 +140,8 @@ async function setup(page: Page, language = "ko") {
         } else if (path === "/api/v2/semesters/current") json = semester
         else if (path === "/api/v2/friends") {
             json = { friends, checkedAt: new Date().toISOString() }
+        } else if (path === "/api/v2/friends/code") {
+            json = { code: "ACD347" }
         } else if (path === "/api/users/1/timetables") {
             // Private saved lectures must not affect shared-timetable overlaps.
             json = [{ id: 1, lectures: [{ id: 9 }, { id: 10 }] }]
@@ -483,9 +485,28 @@ for (const viewport of [
         })
         const sharedTile = page.locator("[data-lecture-id='7'] .lecture-tile").first()
         await expectSeparateLabelAndTitle(sharedTile)
-        await page.getByRole("button", { name: "친구 선택", exact: true }).click()
+        const select = page.getByRole("button", { name: "친구 선택", exact: true })
+        const addFriend = page.getByRole("button", { name: "친구 추가", exact: true })
+        if (viewport.name === "mobile") {
+            await expect(addFriend).toBeVisible()
+            const left = await select.boundingBox()
+            const right = await addFriend.boundingBox()
+            expect(right!.y).toBe(left!.y)
+            expect(right!.width).toBeCloseTo(left!.width, 0)
+            expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width)
+            await addFriend.click()
+            const invite = page.getByRole("dialog", { name: "시간표 친구 초대" })
+            await expect(invite).toContainText("내 친구 코드: ACD347")
+            await invite.getByRole("button", { name: "닫기", exact: true }).click()
+        } else {
+            await expect(addFriend).toHaveCount(0)
+        }
+        await select.click()
         const friendDialog = page.getByRole("dialog", { name: "친구 시간표" })
         await expect(friendDialog).toBeVisible()
+        await expect(
+            friendDialog.getByRole("button", { name: "친구 추가 링크 복사" }),
+        ).toHaveCount(viewport.name === "mobile" ? 0 : 1)
         const scheduleIcons = friendDialog.getByRole("img", {
             name: "수업중",
             exact: true,
