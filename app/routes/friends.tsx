@@ -19,7 +19,6 @@ import type { Friend } from "@/common/schemas/friend"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import FriendCustomBlockDetail from "@/features/friends/FriendCustomBlockDetail"
 import FriendInviteModal from "@/features/friends/FriendInviteModal"
-import FriendLectureDetail from "@/features/friends/FriendLectureDetail"
 import FriendLoginButton from "@/features/friends/FriendLoginButton"
 import {
     invalidateFriendQueries,
@@ -28,6 +27,7 @@ import {
 import useFriendTimetableKeyboard from "@/features/friends/hooks/useFriendTimetableKeyboard"
 import FriendsListSection from "@/features/friends/sections/FriendsListSection"
 import SharedTimetableSection from "@/features/friends/sections/SharedTimetableSection"
+import LectureDetailSection from "@/features/timetable/sections/LectureDetailSection"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
 import { extractLectures, toTimetableItems } from "@/utils/timetable/timetableItems"
@@ -510,6 +510,8 @@ export default function FriendsPage() {
         )
     }
 
+    const closeDetail = () => setSelectedItems([])
+
     const openInvite = () => {
         setFriendListOpen(false)
         setInviteOpen(true)
@@ -537,10 +539,12 @@ export default function FriendsPage() {
         <FriendCustomBlockDetail
             block={activeCustomBlock}
             timetableName={timetableName}
-            onClose={() => setSelectedItems([])}
+            onClose={closeDetail}
         />
     ) : activeLecture ? (
-        <FriendLectureDetail lecture={activeLecture} year={year} semester={semester} />
+        <LectureDetailSection
+            readOnlySelection={{ lecture: activeLecture, year, semester }}
+        />
     ) : (
         <FlexWrapper
             direction="column"
@@ -656,28 +660,32 @@ export default function FriendsPage() {
             >
                 {friendList}
             </Modal>
+            {isTablet && selectedLecture && (
+                <Modal
+                    ariaLabel={t("friends.lectureDetail")}
+                    isOpen
+                    onClose={closeDetail}
+                    fullScreen
+                    header={false}
+                >
+                    <LectureDetailSection
+                        readOnlySelection={{ lecture: selectedLecture, year, semester }}
+                        onMobileModalClose={closeDetail}
+                    />
+                </Modal>
+            )}
             <Modal
-                isOpen={isTablet && selectedItem !== null}
-                onClose={() => setSelectedItems([])}
-                title={t(
-                    selectedCustomBlock
-                        ? "friends.customBlockDetail"
-                        : "friends.lectureDetail",
-                )}
+                isOpen={isTablet && selectedCustomBlock !== null}
+                onClose={closeDetail}
+                title={t("friends.customBlockDetail")}
                 fullScreen
             >
-                {selectedCustomBlock ? (
+                {selectedCustomBlock && (
                     <FriendCustomBlockDetail
                         block={selectedCustomBlock}
                         timetableName={timetableName}
                     />
-                ) : selectedLecture ? (
-                    <FriendLectureDetail
-                        lecture={selectedLecture}
-                        year={year}
-                        semester={semester}
-                    />
-                ) : null}
+                )}
             </Modal>
             <FriendInviteModal
                 isOpen={inviteOpen}

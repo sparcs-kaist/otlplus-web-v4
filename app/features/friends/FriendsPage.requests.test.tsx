@@ -22,7 +22,9 @@ vi.mock("react-i18next", () => ({
     }),
 }))
 vi.mock("@/features/friends/FriendInviteModal", () => ({ default: () => null }))
-vi.mock("@/features/friends/FriendLectureDetail", () => ({ default: () => null }))
+vi.mock("@/features/timetable/sections/LectureDetailSection", () => ({
+    default: () => null,
+}))
 vi.mock("@/common/components/timetable/CustomTimeTableGrid", () => ({
     default: ({ overlappedLectureIds }: { overlappedLectureIds: number[] }) => (
         <output data-testid="overlapped-lectures">

@@ -338,19 +338,20 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                             style={{ width: "100%" }}
                         >
                             {isTablet && onMobileModalClose && (
-                                <div style={{ width: 20 }}></div>
+                                <div style={{ flex: "0 0 36px" }} />
                             )}
                             <Typography type={"Bigger"} color={"Text.default"}>
                                 {selectedLecture.name + selectedLecture.subtitle}
                             </Typography>
                             {isTablet && onMobileModalClose && (
-                                <Icon
-                                    size={20}
+                                <IconButton
+                                    aria-label={t("common.search.close")}
                                     onClick={onMobileModalClose}
-                                    color={theme.colors.Text.default}
                                 >
-                                    <CloseIcon />
-                                </Icon>
+                                    <Icon size={20} color={theme.colors.Text.default}>
+                                        <CloseIcon />
+                                    </Icon>
+                                </IconButton>
                             )}
                         </FlexWrapper>
                         <Typography type={"Big"} color={"Text.default"}>

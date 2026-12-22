@@ -528,6 +528,7 @@ for (const viewport of [
         await page.locator("[data-lecture-id='7'] .lecture-tile").first().click()
         const lectureDialog = page.getByRole("dialog", { name: "과목 상세" })
         await expect(lectureDialog).toBeVisible()
+        await expect(lectureDialog.getByText("과목 상세", { exact: true })).toHaveCount(0)
         await lectureDialog.getByRole("button", { name: "닫기", exact: true }).focus()
         await page.keyboard.press("ArrowUp")
         await expect(lectureDialog.getByText("CS206 (A)", { exact: true })).toBeVisible()
