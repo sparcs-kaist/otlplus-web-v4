@@ -73,4 +73,13 @@ export const friends = {
     inviteLogin: "Sign in to become timetable friends.",
     friendAdded: "You are now timetable friends with {{name}}.",
     viewTimetable: "View timetable",
+    shortcutSelectionSection: "Timetable item selection",
+    shortcutNavigationSection: "Timetable navigation",
+    shortcutItemMultiple: "Select or deselect multiple items",
+    shortcutItemCopy: "Copy selected items",
+    shortcutItemAll: "Select all timetable items",
+    shortcutSelectFriend: "Move between my and friends' timetables",
+    shortcutSemester: "Change semester",
+    shortcutClearSelection: "Clear selection",
+    shortcutShowShortcutInfo: "Show keyboard shortcuts",
 }

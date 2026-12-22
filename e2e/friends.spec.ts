@@ -334,6 +334,17 @@ for (const width of [390, 1440]) {
     })
 }
 
+test("shortcut help pauses friend navigation until closed", async ({ page }) => {
+    await setup(page)
+    await page.getByRole("button", { name: "키보드 단축키" }).click()
+    await expect(page.getByRole("dialog", { name: "키보드 단축키" })).toBeVisible()
+    await page.keyboard.press("ArrowUp")
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("김희진")
+    await page.keyboard.press("ArrowUp")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("내 시간표")
+})
+
 test("arrow keys cycle through my timetable and visible search results", async ({
     page,
 }) => {

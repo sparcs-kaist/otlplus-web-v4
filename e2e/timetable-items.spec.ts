@@ -252,6 +252,28 @@ test("deselecting a lecture reopens the remaining block and saving clears select
     await expect(grid).toHaveAttribute("data-selected-items", "")
 })
 
+test("shortcut help blocks editing and Escape closes only the dialog", async ({
+    page,
+}) => {
+    const { itemRequests } = await setup(page)
+    await page.goto("/timetable")
+    await page.locator(".custom-block-tile").click()
+    const grid = page.locator(".custom-timetable")
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+
+    await page.keyboard.press("ControlOrMeta+/")
+    const dialog = page.getByRole("dialog", { name: /Keyboard shortcuts|키보드 단축키/ })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press("Delete")
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+    expect(itemRequests).toHaveLength(0)
+
+    await page.keyboard.press("Escape")
+    await expect(grid).toHaveAttribute("data-selected-items", "")
+})
+
 test("mixed selection deletes whole items and undo remaps recreated blocks", async ({
     page,
 }) => {

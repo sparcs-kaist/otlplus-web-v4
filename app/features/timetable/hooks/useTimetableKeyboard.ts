@@ -68,8 +68,6 @@ export function useTimetableKeyboard({
     const searchLectures = useTimetableUIStore((s) => s.searchLectures)
     const hover = useHoveredLectures()
     const setHoveredItems = useTimetableUIStore((s) => s.setHoveredItems)
-    const isShortcutModalOpen = useTimetableUIStore((s) => s.isShortcutModalOpen)
-    const setIsShortcutModalOpen = useTimetableUIStore((s) => s.setIsShortcutModalOpen)
     const lastSelectedTime = useRef<number | null>(null)
 
     const onItemSelect = useCallback(
@@ -171,7 +169,7 @@ export function useTimetableKeyboard({
         async () => {},
     )
     handleKeyDownRef.current = async (event) => {
-        if (event.isComposing) return
+        if (event.isComposing || document.querySelector('[aria-modal="true"]')) return
         const isMod =
             platform === OSEnum.IOS || platform === OSEnum.MAC
                 ? event.metaKey
@@ -184,7 +182,6 @@ export function useTimetableKeyboard({
             ui.setSelectedCustomBlock(null)
             ui.setIsCustomBlockSectionOpen(false)
             ui.setTimeFilter(null)
-            if (isShortcutModalOpen) setIsShortcutModalOpen(false)
             event.preventDefault()
             return
         }
@@ -197,12 +194,6 @@ export function useTimetableKeyboard({
             target.isContentEditable
         )
             return
-        if (isMod && key === "/") {
-            event.preventDefault()
-            setIsShortcutModalOpen((previous) => !previous)
-            return
-        }
-        if (isShortcutModalOpen) return
         const editable = !isLoggedIn || currentTimetableId !== null
         if (isMod && (key === "z" || key === "y")) {
             event.preventDefault()

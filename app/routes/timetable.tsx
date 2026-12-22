@@ -13,7 +13,6 @@ import Icon from "@/common/primitives/Icon"
 import Typography from "@/common/primitives/Typography"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
-import KeyboardShortcutModal from "@/features/timetable/components/KeyboardShortcutModal"
 import { useTimetableClone } from "@/features/timetable/hooks/useTimetableClone"
 import { useTimetableEditor } from "@/features/timetable/hooks/useTimetableEditor"
 import { useTimetableKeyboard } from "@/features/timetable/hooks/useTimetableKeyboard"
@@ -566,7 +565,6 @@ export default function Timetable() {
             ) : (
                 // 태블릿 이상
                 <>
-                    <KeyboardShortcutModal />
                     <SearchAreaWrapper
                         direction={isDesktop ? "column-reverse" : "row"}
                         align="flex-start"

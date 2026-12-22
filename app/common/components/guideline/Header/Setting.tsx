@@ -30,6 +30,10 @@ const SettingButton = styled.button<{ mobileSidebar: boolean }>`
     color: inherit;
     cursor: pointer;
     font: inherit;
+
+    &:hover {
+        color: ${({ theme }) => theme.colors.Highlight.default};
+    }
 `
 
 interface SettingProps {
@@ -133,10 +137,7 @@ const Setting: React.FC<SettingProps> = ({
                     <Icon size={16}>
                         <PersonIcon />
                     </Icon>
-                    <Typography
-                        type={mobileSidebar ? "NormalBold" : "Normal"}
-                        color={"Text.default"}
-                    >
+                    <Typography type={mobileSidebar ? "NormalBold" : "Normal"}>
                         {userName}
                     </Typography>
                 </SettingButton>

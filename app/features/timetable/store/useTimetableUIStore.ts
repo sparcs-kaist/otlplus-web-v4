@@ -28,7 +28,6 @@ interface TimetableUIState {
     searchLectures: Lecture[]
 
     // 3. 모달 및 UI 토글
-    isShortcutModalOpen: boolean
     mobileSearchOpen: boolean
     isKeyboardNavigating: boolean
 
@@ -66,7 +65,6 @@ interface TimetableUIState {
     setSearchLectures: (
         lecturesOrUpdater: Lecture[] | ((prev: Lecture[]) => Lecture[]),
     ) => void
-    setIsShortcutModalOpen: (val: boolean | ((prev: boolean) => boolean)) => void
     setMobileSearchOpen: (val: boolean | ((prev: boolean) => boolean)) => void
     setIsKeyboardNavigating: (val: boolean | ((prev: boolean) => boolean)) => void
 
@@ -106,7 +104,6 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
     clipboard: null,
     timeFilter: null,
     searchLectures: [],
-    isShortcutModalOpen: false,
     mobileSearchOpen: false,
     isKeyboardNavigating: false,
 
@@ -163,11 +160,6 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
     setSearchLectures: (val) =>
         set((state) => ({
             searchLectures: typeof val === "function" ? val(state.searchLectures) : val,
-        })),
-    setIsShortcutModalOpen: (val) =>
-        set((state) => ({
-            isShortcutModalOpen:
-                typeof val === "function" ? val(state.isShortcutModalOpen) : val,
         })),
     setMobileSearchOpen: (val) =>
         set((state) => ({
