@@ -38,11 +38,21 @@ afterEach(() => {
     vi.clearAllMocks()
 })
 
-function setup(friendBResponse = Promise.resolve()) {
+type Term = { year: number; semester: number }
+
+function setup({
+    friendBResponse,
+    entry = "/friends?friendId=7&year=2026&semester=3",
+    currentSemester,
+}: {
+    friendBResponse?: Promise<void>
+    entry?: string
+    currentSemester?: Promise<Term>
+} = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     clients.push(client)
     const router = createMemoryRouter([{ path: "/friends", element: <FriendsPage /> }], {
-        initialEntries: ["/friends?friendId=7&year=2026&semester=3"],
+        initialEntries: [entry],
     })
     const requests: { url: string; year: number; semester: number }[] = []
     vi.mocked(axiosClient.request).mockImplementation(async ({ url, params }) => {
@@ -54,6 +64,8 @@ function setup(friendBResponse = Promise.resolve()) {
                 semester: term.semester,
             })
         }
+        if (url === "/api/v2/semesters/current" && currentSemester)
+            return { data: await currentSemester }
         if (url === "/api/v2/friends") {
             return {
                 data: {
@@ -110,6 +122,34 @@ function setup(friendBResponse = Promise.resolve()) {
     return { router, requests }
 }
 
+async function setupPendingSemester() {
+    let resolveTerm!: (term: Term) => void
+    const currentSemester = new Promise<Term>((resolve) => {
+        resolveTerm = resolve
+    })
+    const { requests } = setup({ entry: "/friends?friendId=7", currentSemester })
+    await screen.findByRole("tablist", { name: "Friend A" })
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2))
+    return { requests, resolveTerm }
+}
+
+it("waits for the current semester before requesting a shared timetable", async () => {
+    const { requests, resolveTerm } = await setupPendingSemester()
+    expect(requests).toEqual([])
+    resolveTerm({ year: 2024, semester: 1 })
+    await screen.findByText("Shared 7 2024")
+    expect(requests.map(({ year }) => year)).toEqual([2024, 2024])
+})
+
+it("keeps a manually selected semester when the current semester arrives late", async () => {
+    const { requests, resolveTerm } = await setupPendingSemester()
+    fireEvent.click(screen.getAllByRole("tab")[1]!)
+    await screen.findByText("Shared 7 2024")
+    await act(async () => resolveTerm({ year: 2026, semester: 3 }))
+    expect(screen.getByText("Shared 7 2024")).toBeInTheDocument()
+    expect(requests.map(({ year }) => year)).toEqual([2024, 2024])
+})
+
 it("keeps both shared requests in sync with the selected semester", async () => {
     const { requests } = setup()
     await screen.findByText("Shared 7 2026")
@@ -139,7 +179,7 @@ it("consumes an overlap link while mounted and loads the target friend's shared 
     const pendingFriendB = new Promise<void>((resolve) => {
         releaseFriendB = resolve
     })
-    const { router, requests } = setup(pendingFriendB)
+    const { router, requests } = setup({ friendBResponse: pendingFriendB })
     await screen.findByText("Shared 7 2026")
     const initialRequestCount = requests.length
 
@@ -171,7 +211,7 @@ it("ignores an older friend's pending response after switching back", async () =
     const pendingFriendB = new Promise<void>((resolve) => {
         releaseFriendB = resolve
     })
-    const { requests } = setup(pendingFriendB)
+    const { requests } = setup({ friendBResponse: pendingFriendB })
     await screen.findByText("Shared 7 2026")
     fireEvent.click(screen.getByRole("button", { name: /Friend B/ }))
     await waitFor(() =>

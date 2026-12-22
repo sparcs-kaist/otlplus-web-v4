@@ -160,6 +160,13 @@ export default function FriendsPage() {
         requestedSemester <= SemesterEnum.WINTER
     const year = hasRequestedTerm ? requestedYear : -1
     const semester = hasRequestedTerm ? requestedSemester : SemesterEnum.SPRING
+    const hasEntryParams =
+        searchParams.has("year") ||
+        searchParams.has("semester") ||
+        searchParams.has("friendId")
+    const { query: currentSemester } = useAPI("GET", "/semesters/current", {
+        enabled: status === "success" && !hasEntryParams && !hasRequestedTerm,
+    })
     const sharedPath =
         selectedFriendId === null
             ? "/timetables/shared"
@@ -243,12 +250,7 @@ export default function FriendsPage() {
     )
 
     useEffect(() => {
-        if (
-            !searchParams.has("year") &&
-            !searchParams.has("semester") &&
-            !searchParams.has("friendId")
-        )
-            return
+        if (!hasEntryParams) return
         setRequestedYear(positiveInteger(searchParams.get("year")))
         setRequestedSemester(Number(searchParams.get("semester")))
         setSelectedFriendId(positiveInteger(searchParams.get("friendId")))
@@ -258,7 +260,7 @@ export default function FriendsPage() {
         remainingParams.delete("semester")
         remainingParams.delete("friendId")
         setSearchParams(remainingParams, { replace: true })
-    }, [searchParams, setSearchParams])
+    }, [hasEntryParams, searchParams, setSearchParams])
 
     useEffect(() => {
         window.addEventListener("keydown", handleKeyDown)
@@ -269,11 +271,21 @@ export default function FriendsPage() {
     }, [handleKeyDown])
 
     useEffect(() => {
-        if (!semestersQuery.isSuccess || hasSharedSemester) return
+        if (hasEntryParams || !semestersQuery.isSuccess || hasSharedSemester) return
+        if (!hasRequestedTerm && currentSemester.isPending) return
 
-        const latest = sharedSemesters[0]
-        if (latest) handleSelectSemester(latest.year, latest.semester)
+        const current = hasRequestedTerm ? undefined : currentSemester.data
+        const initialTerm =
+            sharedSemesters.find(
+                (term) =>
+                    term.year === current?.year && term.semester === current.semester,
+            ) ?? sharedSemesters[0]
+        if (initialTerm) handleSelectSemester(initialTerm.year, initialTerm.semester)
     }, [
+        hasEntryParams,
+        hasRequestedTerm,
+        currentSemester.isPending,
+        currentSemester.data,
         semestersQuery.isSuccess,
         hasSharedSemester,
         sharedSemesters,

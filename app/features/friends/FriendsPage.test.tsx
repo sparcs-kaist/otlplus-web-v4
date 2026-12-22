@@ -139,6 +139,7 @@ let friendSharedResponse: {
 }
 let sharedSemestersQueryState = { isSuccess: true, isPending: false, isError: false }
 let sharedSemestersResponse: typeof semesters
+let currentSemesterFailed = false
 let ownSharedResponse: typeof friendSharedResponse
 let ownSharedQueryState = { isSuccess: true, isPending: false, isError: false }
 const timetables = {
@@ -228,6 +229,7 @@ describe("mobile friend timetable navigation", () => {
         } as typeof friendSharedResponse
         ownSharedQueryState = { isSuccess: true, isPending: false, isError: false }
         sharedSemestersResponse = semesters
+        currentSemesterFailed = false
         sharedSemestersQueryState = { isSuccess: true, isPending: false, isError: false }
         friendsQueryState = { isSuccess: true, isFetching: false, isError: false }
         parameterSetters.clear()
@@ -275,6 +277,9 @@ describe("mobile friend timetable navigation", () => {
                     isError: false,
                     refetch: refetchFriends,
                     ...(path === "/friends" ? friendsQueryState : {}),
+                    ...(path === "/semesters/current" && currentSemesterFailed
+                        ? { data: undefined, isSuccess: false, isError: true }
+                        : {}),
                     ...(path === "/timetables/shared" ? ownSharedQueryState : {}),
                     ...(path.endsWith("/shared/semesters")
                         ? {
@@ -1109,7 +1114,46 @@ describe("mobile friend timetable navigation", () => {
         },
     )
 
-    it("shows one tab per semester, newest first, and opens the latest semester without link parameters", () => {
+    it("opens the current semester even when a newer shared semester exists", () => {
+        sharedSemestersResponse = {
+            semesters: [...semesters.semesters, { year: 2027, semester: 1 }],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("2026 Fall")
+        expect(
+            parameterSetters.get("/timetables/shared"),
+        ).toHaveBeenCalledExactlyOnceWith({
+            year: 2026,
+            semester: 3,
+        })
+    })
+
+    it("uses the latest shared semester if the current semester is unavailable", () => {
+        sharedSemestersResponse = {
+            semesters: [
+                { year: 2025, semester: 3 },
+                { year: 2026, semester: 1 },
+            ],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+            "2026 Spring",
+        )
+    })
+
+    it("uses the latest shared semester if the current semester request fails", () => {
+        currentSemesterFailed = true
+        sharedSemestersResponse = {
+            semesters: [...semesters.semesters, { year: 2027, semester: 1 }],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+            "2027 Spring",
+        )
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
+    it("shows one tab per semester, newest first, and opens the current semester without term parameters", () => {
         renderPage("/friends?friendId=7")
 
         expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
