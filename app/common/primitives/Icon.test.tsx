@@ -37,13 +37,14 @@ describe("Icon", () => {
     })
 
     it("defaults to inherit color", () => {
-        const { container } = render(
-            <Icon size={24}>
-                <svg />
-            </Icon>,
+        render(
+            <div style={{ color: "red" }}>
+                <Icon size={24} data-testid="icon">
+                    <svg />
+                </Icon>
+            </div>,
         )
-        const wrapper = container.firstChild as HTMLElement
-        expect(wrapper).toHaveStyle({ color: "inherit" })
+        expect(screen.getByTestId("icon")).toHaveStyle({ color: "red" })
     })
 
     it("handles click events", () => {

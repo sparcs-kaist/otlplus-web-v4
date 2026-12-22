@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 import userEvent from "@testing-library/user-event"
 import type { Window as HappyDOMWindow } from "happy-dom"
-import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom"
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { CustomBlock } from "@/common/schemas/customBlock"

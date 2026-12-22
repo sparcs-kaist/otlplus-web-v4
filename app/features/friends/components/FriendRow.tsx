@@ -32,9 +32,11 @@ export const friendRowStyles = ({
     cursor: pointer;
     min-height: 44px;
     border-radius: 4px;
-    background: ${$selected
-        ? theme.colors.Background.Button.dark
-        : theme.colors.Background.Section.default};
+    background: ${
+        $selected
+            ? theme.colors.Background.Button.dark
+            : theme.colors.Background.Section.default
+    };
 
     &:hover {
         background-color: ${theme.colors.Background.Tab.dark};

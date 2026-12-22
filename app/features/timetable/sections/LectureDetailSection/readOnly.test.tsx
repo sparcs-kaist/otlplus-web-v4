@@ -1,4 +1,4 @@
-import { MemoryRouter, useLocation } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { OverlapFriend } from "@/common/schemas/friend"
@@ -13,10 +13,6 @@ import LectureInfoSubsection from "./LectureInfoSubsection"
 
 vi.mock("@/utils/api/useAPI", () => ({ useAPI: vi.fn() }))
 vi.mock("@/utils/api/useInfiniteAPI", () => ({ useInfiniteAPI: vi.fn() }))
-vi.mock("react-router", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("react-router")>()),
-    useNavigate: (await import("react-router-dom")).useNavigate,
-}))
 vi.mock("react-intersection-observer", () => ({
     useInView: () => ({ ref: vi.fn(), inView: false }),
 }))

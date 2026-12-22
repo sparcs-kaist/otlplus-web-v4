@@ -99,12 +99,10 @@ async function setup(initial: TimetableItem[] = [lecture(1), block]) {
             })
             items.push(
                 ...adds.lectureIds.map((id) => lecture(id)),
-                ...adds.customBlocks.map(
-                    (data): TimetableItem => ({
-                        kind: "custom",
-                        data: { ...data, id: ++customId },
-                    }),
-                ),
+                ...adds.customBlocks.map((data): TimetableItem => ({
+                    kind: "custom",
+                    data: { ...data, id: ++customId },
+                })),
             )
             server.set(id, items)
             return { data: detail(items) }
