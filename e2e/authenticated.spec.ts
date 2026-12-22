@@ -62,9 +62,11 @@ test.describe("Authenticated user flows", () => {
     test("loads the authenticated timetable controls", async ({ page }) => {
         await openAuthenticatedPage(page, "/timetable")
 
-        await expect(page.getByText(/^(내 시간표|My Timetable)$/)).toBeVisible({
-            timeout: 15000,
-        })
+        await expect(
+            page
+                .locator('[data-timetable-tab="academic"]')
+                .getByText(/^(학사 시간표|Academic Timetable)$/),
+        ).toBeVisible({ timeout: 15000 })
         await expect(
             page.getByRole("button", { name: /^(이미지로 복사하기|Copy as Image)$/ }),
         ).toBeVisible()
