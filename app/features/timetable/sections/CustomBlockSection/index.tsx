@@ -86,11 +86,25 @@ function CustomBlockSection({
     )
 
     const closeEditor = useCallback(() => {
+        const { selectedItems, setSelectedItems } = useTimetableUIStore.getState()
+        const single = selectedItems.length === 1 ? selectedItems[0] : undefined
+        if (
+            single?.kind === TimetableItemKind.CUSTOM &&
+            single.data.id === customBlock?.id
+        ) {
+            setSelectedItems([])
+        }
         setIsCustomBlockSectionOpen(false)
         setSelectedCustomBlock(null)
         setTimeBlock(null)
         onClose?.()
-    }, [onClose, setIsCustomBlockSectionOpen, setSelectedCustomBlock, setTimeBlock])
+    }, [
+        customBlock?.id,
+        onClose,
+        setIsCustomBlockSectionOpen,
+        setSelectedCustomBlock,
+        setTimeBlock,
+    ])
 
     useEffect(() => {
         setTitle(customBlock?.block_name ?? "")
@@ -136,8 +150,9 @@ function CustomBlockSection({
         const current = useTimetableUIStore.getState()
         if (
             current.currentTimetableId === currentTimetableId &&
-            (current.selectedCustomBlock?.id === customBlock?.id ||
-                !current.isCustomBlockSectionOpen)
+            (current.isCustomBlockSectionOpen
+                ? current.selectedCustomBlock?.id === customBlock?.id
+                : current.selectedItems.length === 0)
         ) {
             closeEditor()
         }

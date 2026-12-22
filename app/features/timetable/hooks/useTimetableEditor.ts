@@ -256,18 +256,7 @@ export function useTimetableEditor({
                         items: ui.clipboard.items.map(remap),
                     })
                 }
-                if (isCurrent()) {
-                    ui.setSelectedItems((items) => items.map(remap))
-                    if (
-                        ui.selectedCustomBlock &&
-                        remappedIds.has(ui.selectedCustomBlock.id)
-                    ) {
-                        ui.setSelectedCustomBlock({
-                            ...ui.selectedCustomBlock,
-                            id: remappedIds.get(ui.selectedCustomBlock.id)!,
-                        })
-                    }
-                }
+                if (isCurrent()) ui.setSelectedItems((items) => items.map(remap))
             }
             if (mode === "record") {
                 histories.current[key] = {
@@ -302,13 +291,6 @@ export function useTimetableEditor({
                         ),
                     )
                 }
-                if (
-                    ui.selectedCustomBlock &&
-                    !byKey.has(`custom:${ui.selectedCustomBlock.id}`)
-                ) {
-                    ui.setSelectedCustomBlock(null)
-                    ui.setIsCustomBlockSectionOpen(false)
-                }
             }
             return true
         } catch (error) {
@@ -329,13 +311,6 @@ export function useTimetableEditor({
                     ui.setSelectedItems((items) =>
                         items.flatMap((item) => byKey.get(timetableItemKey(item)) ?? []),
                     )
-                    if (
-                        ui.selectedCustomBlock &&
-                        !byKey.has(`custom:${ui.selectedCustomBlock.id}`)
-                    ) {
-                        ui.setSelectedCustomBlock(null)
-                        ui.setIsCustomBlockSectionOpen(false)
-                    }
                 }
                 void queryClient.invalidateQueries({
                     queryKey: [queryKeys.homeTimetable],

@@ -224,6 +224,34 @@ test("Enter releases timetable search focus after submitting a lecture query", a
     await expect(search).toHaveValue("알고리즘")
 })
 
+test("deselecting a lecture reopens the remaining block and saving clears selection", async ({
+    page,
+}) => {
+    await setup(page)
+    await page.goto("/timetable")
+    const block = page.locator(".custom-block-tile")
+    const lecture = page.locator(".lecture-tile").first()
+    const name = page.getByPlaceholder(/Name|일정 이름/)
+    const cards = page.locator("[data-timetable-item-key]")
+    const grid = page.locator(".custom-timetable")
+
+    await block.click()
+    await expect(name).toHaveValue("Study time")
+    await lecture.click({ modifiers: ["ControlOrMeta"] })
+    await expect(cards).toHaveCount(2)
+    await lecture.click({ modifiers: ["ControlOrMeta"] })
+    await expect(name).toHaveValue("Study time")
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+    await expect(cards).toHaveCount(0)
+
+    await name.fill("Revised study")
+    await page.getByRole("button", { name: /^(Save|저장하기)$/ }).click()
+    await expect(block).toContainText("Revised study")
+    await expect(name).toHaveCount(0)
+    await expect(cards).toHaveCount(0)
+    await expect(grid).toHaveAttribute("data-selected-items", "")
+})
+
 test("mixed selection deletes whole items and undo remaps recreated blocks", async ({
     page,
 }) => {
@@ -507,10 +535,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(group).toHaveCount(0)
         await expect(lectures).toHaveCount(2)
         await expect(other).toBeVisible()
-        await expect(cards).toHaveCount(1)
-        await expect(page.locator('[data-timetable-item-key="custom:8"]')).toContainText(
-            "Study room",
-        )
+        await expect(cards).toHaveCount(0)
+        await expect(page.getByPlaceholder(/Name|일정 이름/)).toHaveValue("Team meeting")
         expect(state.tables.get(1)).toHaveLength(2)
         await page.keyboard.press("Control+z")
         await expect(page.locator(".block-title", { hasText: "Study time" })).toHaveCount(

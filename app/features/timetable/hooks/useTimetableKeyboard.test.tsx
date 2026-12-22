@@ -147,6 +147,36 @@ it("uses kind and id for modifier selection and includes custom blocks in shift 
     expect(useTimetableUIStore.getState().selectedItems).toEqual([items[0], items[2]])
 })
 
+it("opens the editor only when a custom block is the sole remaining selection", () => {
+    const course = lecture(7)
+    const block = custom(7)
+    const { result } = setup([course, block])
+    const toggle = (item: TimetableItem) =>
+        act(() =>
+            result.current.onItemSelect(item, {
+                ctrlKey: true,
+                metaKey: true,
+            } as React.MouseEvent),
+        )
+
+    toggle(course)
+    toggle(block)
+    expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
+    toggle(course)
+    expect(useTimetableUIStore.getState()).toMatchObject({
+        selectedItems: [block],
+        selectedCustomBlock: block.data,
+        isCustomBlockSectionOpen: true,
+    })
+    toggle(course)
+    toggle(block)
+    expect(useTimetableUIStore.getState()).toMatchObject({
+        selectedItems: [course],
+        selectedCustomBlock: null,
+        isCustomBlockSectionOpen: false,
+    })
+})
+
 it("pastes mixed items and removes both kinds of conflicts with one atomic editor call", async () => {
     const existing = [custom(7, 600), lecture(9, 720)]
     const incoming = [lecture(1, 600), custom(10, 720)]

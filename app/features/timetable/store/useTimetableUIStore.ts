@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 
 import { SemesterEnum } from "@/common/enum/semesterEnum"
+import { TimetableItemKind } from "@/common/enum/timetableItemKind"
 import type { CustomBlock } from "@/common/schemas/customBlock"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimeBlock } from "@/common/schemas/timeblock"
@@ -121,9 +122,31 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
             hoveredItems: typeof val === "function" ? val(state.hoveredItems) : val,
         })),
     setSelectedItems: (val) =>
-        set((state) => ({
-            selectedItems: typeof val === "function" ? val(state.selectedItems) : val,
-        })),
+        set((state) => {
+            const selectedItems =
+                typeof val === "function" ? val(state.selectedItems) : val
+            const single = selectedItems.length === 1 ? selectedItems[0] : undefined
+            if (single?.kind === TimetableItemKind.CUSTOM) {
+                return {
+                    selectedItems,
+                    // 같은 블록의 데이터가 갱신돼도 작성 중인 내용을 유지한다.
+                    selectedCustomBlock:
+                        state.selectedCustomBlock?.id === single.data.id
+                            ? state.selectedCustomBlock
+                            : single.data,
+                    isCustomBlockSectionOpen: true,
+                    timeFilter: null,
+                }
+            }
+            // 새 블록을 작성할 때도 선택 목록은 비어 있다.
+            if (!selectedItems.length && !state.selectedCustomBlock)
+                return { selectedItems }
+            return {
+                selectedItems,
+                selectedCustomBlock: null,
+                isCustomBlockSectionOpen: false,
+            }
+        }),
     setClipboard: (clipboard) => set({ clipboard }),
     setTimeFilter: (val) =>
         set((state) => ({

@@ -90,7 +90,7 @@ export default function UtilButtonsSubSection({
     const setIsCustomBlockSectionOpen = useTimetableUIStore(
         (s) => s.setIsCustomBlockSectionOpen,
     )
-    const setSelectedCustomBlock = useTimetableUIStore((s) => s.setSelectedCustomBlock)
+    const setSelectedItems = useTimetableUIStore((s) => s.setSelectedItems)
     const setTimeFilter = useTimetableUIStore((s) => s.setTimeFilter)
 
     const { query } = useAPI("GET", "/semesters")
@@ -234,7 +234,7 @@ export default function UtilButtonsSubSection({
             </ExportButton>
             <ExportButton
                 onClick={() => {
-                    setSelectedCustomBlock(null)
+                    setSelectedItems([])
                     setTimeFilter(null)
                     setIsCustomBlockSectionOpen(true)
                 }}
