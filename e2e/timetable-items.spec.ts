@@ -200,6 +200,30 @@ async function setup(page: Page, initialHomeId: number | null = null) {
     return { tables, cloneRequests, itemRequests, getHomeId: () => homeId }
 }
 
+test("Enter releases timetable search focus after submitting a lecture query", async ({
+    page,
+}) => {
+    await setup(page)
+    await page.goto("/timetable")
+    const search = page.getByRole("textbox")
+    await search.fill("알고리즘")
+    await search.dispatchEvent("keydown", { key: "Enter", isComposing: true })
+    await expect(search).toBeFocused()
+
+    await Promise.all([
+        page.waitForRequest((req) => {
+            const url = new URL(req.url())
+            return (
+                url.pathname === "/api/v2/lectures" &&
+                url.searchParams.get("keyword") === "알고리즘"
+            )
+        }),
+        search.press("Enter"),
+    ])
+    await expect(search).not.toBeFocused()
+    await expect(search).toHaveValue("알고리즘")
+})
+
 test("mixed selection deletes whole items and undo remaps recreated blocks", async ({
     page,
 }) => {
