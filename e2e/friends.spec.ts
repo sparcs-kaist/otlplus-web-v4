@@ -100,7 +100,15 @@ const savedTimetables = [
 ]
 const academicLecture = lecture(80, "봄 학사 수업", [0], 600, 690)
 
-async function setup(page: Page, language = "ko") {
+async function setup(
+    page: Page,
+    language = "ko",
+    sharedSemesters = [
+        { year: 2026, semester: 3 },
+        { year: 2026, semester: 1 },
+        { year: 2025, semester: 3 },
+    ],
+) {
     await page.addInitScript(
         (value) => localStorage.setItem("i18nextLng", value),
         language,
@@ -122,13 +130,7 @@ async function setup(page: Page, language = "ko") {
                 interestedDepartments: [],
             }
         } else if (path.endsWith("/timetables/shared/semesters")) {
-            json = {
-                semesters: [
-                    { year: 2026, semester: 3 },
-                    { year: 2026, semester: 1 },
-                    { year: 2025, semester: 3 },
-                ],
-            }
+            json = { semesters: sharedSemesters }
         } else if (path === "/api/v2/semesters") {
             json = {
                 semesters: [
@@ -270,6 +272,24 @@ async function expectSeparateLabelAndTitle(tile: Locator) {
         tileBox!.y + tileBox!.height,
     )
 }
+
+test("the mouse wheel scrolls semester tabs horizontally without switching terms", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await setup(
+        page,
+        "ko",
+        Array.from({ length: 12 }, (_, index) => ({ year: 2026 - index, semester: 3 })),
+    )
+    const tabs = page.getByRole("tablist")
+    await tabs.hover()
+    await page.mouse.wheel(0, 300)
+    await expect.poll(() => tabs.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    await page.mouse.wheel(0, -300)
+    await expect.poll(() => tabs.evaluate((el) => el.scrollLeft)).toBe(0)
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("2026 가을학기")
+})
 
 test("semester tabs open one shared timetable per term and fall back to academic enrollment", async ({
     page,
@@ -487,26 +507,22 @@ for (const viewport of [
         await expectSeparateLabelAndTitle(sharedTile)
         const select = page.getByRole("button", { name: "친구 선택", exact: true })
         const addFriend = page.getByRole("button", { name: "친구 추가", exact: true })
-        if (viewport.name === "mobile") {
-            await expect(addFriend).toBeVisible()
-            const left = await select.boundingBox()
-            const right = await addFriend.boundingBox()
-            expect(right!.y).toBe(left!.y)
-            expect(right!.width).toBeCloseTo(left!.width, 0)
-            expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width)
-            await addFriend.click()
-            const invite = page.getByRole("dialog", { name: "시간표 친구 초대" })
-            await expect(invite).toContainText("내 친구 코드: ACD347")
-            await invite.getByRole("button", { name: "닫기", exact: true }).click()
-        } else {
-            await expect(addFriend).toHaveCount(0)
-        }
+        await expect(addFriend).toBeVisible()
+        const left = await select.boundingBox()
+        const right = await addFriend.boundingBox()
+        expect(right!.y).toBe(left!.y)
+        expect(right!.width).toBeCloseTo(left!.width, 0)
+        expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width)
+        await addFriend.click()
+        const invite = page.getByRole("dialog", { name: "시간표 친구 초대" })
+        await expect(invite).toContainText("내 친구 코드: ACD347")
+        await invite.getByRole("button", { name: "닫기", exact: true }).click()
         await select.click()
         const friendDialog = page.getByRole("dialog", { name: "친구 시간표" })
         await expect(friendDialog).toBeVisible()
         await expect(
             friendDialog.getByRole("button", { name: "친구 추가 링크 복사" }),
-        ).toHaveCount(viewport.name === "mobile" ? 0 : 1)
+        ).toHaveCount(0)
         const scheduleIcons = friendDialog.getByRole("img", {
             name: "수업중",
             exact: true,

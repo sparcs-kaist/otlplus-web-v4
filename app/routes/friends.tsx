@@ -143,7 +143,6 @@ function positiveInteger(value: string | null) {
 export default function FriendsPage() {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
-    const isMobile = useIsDevice("mobile")
     const isTablet = useIsDevice("tablet")
     const isDesktop = useIsDevice("desktop")
     const { user, status } = useUserStore()
@@ -531,7 +530,7 @@ export default function FriendsPage() {
                 setFriendListOpen(false)
                 setDeletingFriend(friend)
             }}
-            onInvite={isMobile ? undefined : openInvite}
+            onInvite={isTablet ? undefined : openInvite}
         />
     )
 
@@ -598,19 +597,17 @@ export default function FriendsPage() {
                             </Icon>
                             {t("friends.selectFriend")}
                         </MobileAction>
-                        {isMobile && (
-                            <MobileAction
-                                type="button"
-                                aria-haspopup="dialog"
-                                aria-expanded={inviteOpen}
-                                onClick={openInvite}
-                            >
-                                <Icon size={18}>
-                                    <ShareIcon />
-                                </Icon>
-                                {t("friends.addFriend")}
-                            </MobileAction>
-                        )}
+                        <MobileAction
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={inviteOpen}
+                            onClick={openInvite}
+                        >
+                            <Icon size={18}>
+                                <ShareIcon />
+                            </Icon>
+                            {t("friends.addFriend")}
+                        </MobileAction>
                     </MobileOnly>
                     <SharedTimetableSection
                         tabs={timetableTabs}

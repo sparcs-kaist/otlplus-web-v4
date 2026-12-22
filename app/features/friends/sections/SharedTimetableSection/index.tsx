@@ -112,7 +112,14 @@ export default function SharedTimetableSection({
                 align="center"
                 justify="space-between"
             >
-                <Tabs role="tablist" aria-label={tabListLabel}>
+                <Tabs
+                    role="tablist"
+                    aria-label={tabListLabel}
+                    onWheel={(event) => {
+                        if (event.ctrlKey || event.shiftKey || event.deltaX !== 0) return
+                        event.currentTarget.scrollLeft += event.deltaY
+                    }}
+                >
                     {tabs.map((tab) => (
                         <TimetableTab
                             key={tab.key}
