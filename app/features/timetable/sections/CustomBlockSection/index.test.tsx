@@ -136,6 +136,7 @@ it("appends separate grid drags to one new block and suppresses duplicate ranges
     ]
     for (const timeFilter of [...times, { ...times[0]! }]) {
         act(() => useTimetableUIStore.setState({ customBlockTimeInput: timeFilter }))
+        expect(screen.getByText("common.search.timeFilterPlaceholder")).toBeVisible()
     }
     expect(
         screen.getAllByRole("button", { name: /timetable.customBlock.removeTime/ }),
@@ -213,8 +214,24 @@ it("rejects overlapping draft ranges without losing them, then allows adjacent r
     )
 })
 
-it("routes deletion through item identity rather than deleting the whole timetable", async () => {
+it("shows only the close button for a new block and neither action when editing on desktop", () => {
     render(<CustomBlockSection {...callbacks} isPending={false} />)
+    expect(screen.queryByRole("button", { name: "Delete custom block" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Close custom block editor" })).toBeNull()
+    expect(screen.getByText("common.search.timeFilterPlaceholder")).toBeVisible()
+    act(() =>
+        useTimetableUIStore.setState({ selectedCustomBlock: null, selectedItems: [] }),
+    )
+    expect(screen.queryByRole("button", { name: "Delete custom block" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Close custom block editor" }))
+    expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
+})
+
+it("keeps mobile close and delete actions and deletes only the selected block", async () => {
+    render(<CustomBlockSection compact {...callbacks} isPending={false} />)
+    expect(
+        screen.getByRole("button", { name: "Close custom block editor" }),
+    ).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "Delete custom block" }))
     await waitFor(() =>
         expect(callbacks.removeItems).toHaveBeenCalledExactlyOnceWith([

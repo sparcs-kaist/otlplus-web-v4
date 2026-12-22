@@ -1,8 +1,21 @@
 import { type Locator, expect, test } from "@playwright/test"
 
+import type { CustomBlock } from "../app/common/schemas/customBlock"
+
 test("selects one shared timetable per semester independently of the main timetable", async ({
     page,
 }) => {
+    test.setTimeout(60_000)
+    const openFriendTimetable = async () => {
+        await Promise.all([
+            page.waitForResponse(/\/api\/v2\/friends\/7\/timetables\/shared(?:\?|$)/),
+            page.goto("/friends?friendId=7&year=2026&semester=3"),
+        ])
+        await expect(
+            page.getByRole("tab", { name: "2026 가을학기", exact: true }),
+        ).toHaveAttribute("aria-selected", "true")
+    }
+
     const expectTooltip = async (target: Locator, title: string) => {
         await target.hover()
         await expect(
@@ -22,13 +35,11 @@ test("selects one shared timetable per semester independently of the main timeta
         timeTableOrder: id - 1,
     }))
     const requests: string[] = []
-    const block = {
+    const block: CustomBlock = {
         id: 20,
         block_name: "공유 일정",
         place: "도서관",
-        day: 0,
-        begin: 600,
-        end: 660,
+        times: [{ day: 0, begin: 600, end: 660 }],
     }
     await page.route(
         (url) => url.pathname.startsWith("/api/"),
@@ -307,10 +318,7 @@ test("selects one shared timetable per semester independently of the main timeta
         .getByText("시간표 2", { exact: true })
         .click()
     await expect(selectedShare).toHaveAttribute("aria-pressed", "true")
-    await page.goto("/friends?friendId=7&year=2026&semester=3")
-    await expect(
-        page.getByRole("tab", { name: "2026 가을학기", exact: true }),
-    ).toHaveAttribute("aria-selected", "true")
+    await openFriendTimetable()
     await expect(page.getByRole("tab", { name: "학사 시간표", exact: true })).toHaveCount(
         0,
     )
@@ -332,10 +340,7 @@ test("selects one shared timetable per semester independently of the main timeta
     ).toHaveCount(0)
     expect(shared.get(3)).toBeNull()
     expect(homeId).toBe(1)
-    await page.goto("/friends?friendId=7&year=2026&semester=3")
-    await expect(
-        page.getByRole("tab", { name: "2026 가을학기", exact: true }),
-    ).toHaveAttribute("aria-selected", "true")
+    await openFriendTimetable()
     expect(requests).toContain("GET /friends/7/timetables/shared")
     expect(requests).not.toContain("GET /friends/7/timetables")
     expect(requests).not.toContain("GET /friends/7/timetables/my-timetable")

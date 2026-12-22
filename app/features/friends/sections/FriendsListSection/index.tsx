@@ -123,7 +123,7 @@ interface FriendsListSectionProps {
     selectedFriendId: number | null
     onSelect: (id: number | null) => void
     onDelete: (friend: Friend) => void
-    onInvite: () => void
+    onInvite?: () => void
 }
 
 export default function FriendsListSection({
@@ -189,7 +189,9 @@ export default function FriendsListSection({
                     </Empty>
                 )}
             </FriendList>
-            <InviteButton onClick={onInvite}>{t("friends.invite")}</InviteButton>
+            {onInvite && (
+                <InviteButton onClick={onInvite}>{t("friends.invite")}</InviteButton>
+            )}
         </FriendListLayout>
     )
 }

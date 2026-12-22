@@ -344,7 +344,11 @@ export const MakersList: MakersWrapper[] = [
                         nickname: "larry",
                         hover: "서버 리드 2023-03 ~ 2025.12",
                     },
-                    { name: "권혁원", nickname: "gb", hover: "원래는 OTL을 할려고 했었다" },
+                    {
+                        name: "권혁원",
+                        nickname: "gb",
+                        hover: "원래는 OTL을 할려고 했었다",
+                    },
                     { name: "박종석", nickname: "jk", hover: "OTL 화이팅~" },
                     { name: "배지훈", nickname: "badge", hover: "" },
                     { name: "박진웅", nickname: "jin", hover: "" },

@@ -46,10 +46,21 @@ vi.mock("@/common/enum/semesterEnum", async (importOriginal) => ({
         ["Spring", "Summer", "Fall", "Winter"][semester - 1],
 }))
 vi.mock("@/features/friends/FriendInviteModal", () => ({ default: () => null }))
-vi.mock("@/features/friends/FriendLectureDetail", () => ({
-    default: ({ lecture }: { lecture: Lecture | null }) => (
+vi.mock("@/features/timetable/sections/LectureDetailSection", () => ({
+    default: ({
+        readOnlySelection,
+        onMobileModalClose,
+    }: {
+        readOnlySelection: { lecture: Lecture }
+        onMobileModalClose?: () => void
+    }) => (
         <div data-testid="overlap-detail">
-            {lecture?.name}
+            {readOnlySelection.lecture.name}
+            {onMobileModalClose && (
+                <button type="button" onClick={onMobileModalClose}>
+                    common.search.close
+                </button>
+            )}
             <Link to="/friends?friendId=7&year=2024&semester=3&timetableId=43">
                 Matched friend timetable
             </Link>
@@ -854,6 +865,9 @@ describe("mobile friend timetable navigation", () => {
             { pointerType: "touch" },
         )
         const dialog = screen.getByRole("dialog", { name: "friends.lectureDetail" })
+        expect(
+            within(dialog).queryByText("friends.lectureDetail"),
+        ).not.toBeInTheDocument()
         expect(within(dialog).getByTestId("overlap-detail")).toHaveTextContent(
             "Fluid mechanics",
         )
@@ -1192,16 +1206,17 @@ describe("mobile friend timetable navigation", () => {
         },
     )
 
-    it("clears block details and tile selection when closing the desktop detail or changing timetable", () => {
+    it("clears desktop block details on deselection or timetable change without a close button", () => {
         testWindow.happyDOM.setViewport({ width: 1440, height: 844 })
         renderPage("/friends?friendId=7&year=2026&semester=3&timetableId=42")
         const tile = screen.getByRole("button", { name: "Custom tile: Club meeting" })
         fireEvent.pointerDown(tile)
-        fireEvent.click(
-            within(screen.getByRole("region")).getByRole("button", {
+        expect(
+            within(screen.getByRole("region")).queryByRole("button", {
                 name: "common.search.close",
             }),
-        )
+        ).not.toBeInTheDocument()
+        fireEvent.pointerDown(tile)
         expect(
             screen.queryByRole("region", { name: "friends.customBlockDetail" }),
         ).not.toBeInTheDocument()

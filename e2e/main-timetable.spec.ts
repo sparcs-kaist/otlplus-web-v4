@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+import type { CustomBlock } from "../app/common/schemas/customBlock"
+
 test("sets, creates, and deletes the main timetable from the timetable tabs", async ({
     page,
 }) => {
@@ -29,13 +31,11 @@ test("sets, creates, and deletes the main timetable from the timetable tabs", as
         courseEvaluationDeadline: "2026-12-30",
         gradePosting: "2027-01-01",
     }
-    const block = {
+    const block: CustomBlock = {
         id: 20,
         block_name: "메인 일정",
         place: "도서관",
-        day: 0,
-        begin: 600,
-        end: 660,
+        times: [{ day: 0, begin: 600, end: 660 }],
     }
     await page.route("**/api/v2/**", async (route) => {
         const request = route.request()
@@ -322,7 +322,10 @@ test("sets, creates, and deletes the main timetable from the timetable tabs", as
     await expect(page.locator('[data-timetable-copy="8"]')).toBeVisible()
     await expect(page.locator('[data-timetable-copy="8"]')).toHaveCount(0)
     await expect(page.locator('[data-timetable-tab="8"]')).toBeVisible()
-    await page.goto("/")
+    await Promise.all([
+        page.waitForResponse(/\/api\/v2\/timetables\/home(?:\?|$)/),
+        page.goto("/"),
+    ])
     await expect(page.locator(".block-title", { hasText: "메인 일정" })).toBeVisible()
     await expect(page.getByRole("button", { name: /메인 시간표로 설정/ })).toHaveCount(0)
 
@@ -359,7 +362,10 @@ test("sets, creates, and deletes the main timetable from the timetable tabs", as
     await page.route("**/api/v2/users/info", (route) =>
         route.fulfill({ status: 401, json: {} }),
     )
-    await page.goto("/timetable")
+    await Promise.all([
+        page.waitForResponse("**/api/v2/users/info"),
+        page.goto("/timetable"),
+    ])
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
     await expect(addButton).toHaveCount(0)
     await expect(page.locator('[data-timetable-tab="temporary"]')).toBeInViewport({

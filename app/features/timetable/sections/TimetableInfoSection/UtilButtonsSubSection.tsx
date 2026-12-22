@@ -19,29 +19,15 @@ import {
     downloadTimetableCalendar,
     downloadTimetableImage,
 } from "@/features/timetable/sections/TimetableInfoSection/util/shareFunctions"
-import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
 import logger from "@/utils/logger"
 import { getTimetableItemTimes } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 import useThemeStore from "@/utils/zustand/useThemeStore"
 
 import { useTimetableUIStore } from "../../store/useTimetableUIStore"
 
 const UtilButtonsWrapper = styled(FlexWrapper)`
     width: 100%;
-
-    ${media.laptop} {
-        height: 56px;
-        flex-wrap: wrap;
-        align-items: center;
-    }
-
-    ${media.tablet} {
-        height: auto;
-        flex-wrap: nowrap;
-        align-items: flex-start;
-    }
 `
 
 const ExportButton = styled.button<{ disabled?: boolean }>`
@@ -71,11 +57,13 @@ const ExportIcon = styled(Icon)`
 `
 
 export default function UtilButtonsSubSection({
+    compact = false,
     timetableName,
     timetableItems,
     year,
     semester,
 }: {
+    compact?: boolean
     timetableName: string
     timetableItems: TimetableItem[]
     year: number
@@ -83,7 +71,6 @@ export default function UtilButtonsSubSection({
 }) {
     const { t, i18n } = useTranslation()
     const theme = useTheme()
-    const isTablet = useIsDevice("tablet")
     const { displayedTheme } = useThemeStore()
 
     const currentTimetableId = useTimetableUIStore((s) => s.currentTimetableId)
@@ -206,18 +193,18 @@ export default function UtilButtonsSubSection({
     }
 
     return (
-        <UtilButtonsWrapper direction={isTablet ? "row" : "column"} gap={8}>
+        <UtilButtonsWrapper direction={compact ? "row" : "column"} gap={8}>
             <ExportButton onClick={handleCopyImage} disabled={process !== "idle"}>
                 <ExportIcon size={16} color={theme.colors.Highlight.default}>
                     {process == "successCopyImage" ? <Check /> : <ContentCopyIcon />}
                 </ExportIcon>
-                {!isTablet && <span>{t("timetable.copyImage")}</span>}
+                {!compact && <span>{t("timetable.copyImage")}</span>}
             </ExportButton>
             <ExportButton onClick={handleDownloadImage} disabled={process !== "idle"}>
                 <ExportIcon size={16} color={theme.colors.Highlight.default}>
                     {process == "successDownloadImage" ? <Check /> : <ImageIcon />}
                 </ExportIcon>
-                {!isTablet && <span>{t("timetable.exportImage")}</span>}
+                {!compact && <span>{t("timetable.exportImage")}</span>}
             </ExportButton>
             <ExportButton
                 onClick={handleDownloadCalendar}
@@ -230,7 +217,7 @@ export default function UtilButtonsSubSection({
                         <CalendarMonthIcon />
                     )}
                 </ExportIcon>
-                {!isTablet && <span>{t("timetable.exportICal")}</span>}
+                {!compact && <span>{t("timetable.exportICal")}</span>}
             </ExportButton>
             <ExportButton
                 onClick={() => {
@@ -250,7 +237,7 @@ export default function UtilButtonsSubSection({
                 >
                     <AddBoxIcon />
                 </Icon>
-                {!isTablet && <span>{t("timetable.addCustomBlock")}</span>}
+                {!compact && <span>{t("timetable.addCustomBlock")}</span>}
             </ExportButton>
         </UtilButtonsWrapper>
     )

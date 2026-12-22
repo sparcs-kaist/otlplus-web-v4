@@ -38,6 +38,7 @@ import type { Timetables } from "@/common/schemas/timetables"
 import SemesterButton from "@/features/timetable/sections/TabsRowSubSection/SemesterButton"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { queryKeys } from "@/libs/query/queryKeys"
+import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
 import useUserStore from "@/utils/zustand/useUserStore"
@@ -53,11 +54,7 @@ const TabButtonRowWrapper = styled(FlexWrapper)<{ $hasTimetables: boolean }>`
     width: 100%;
     max-width: 992px;
 
-    ${media.laptop} {
-        max-width: 635px;
-    }
-
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         max-width: 100%;
     }
 
@@ -145,22 +142,22 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
     const { t } = useTranslation()
     const copyMotion = useTimetableUIStore((s) => s.timetableCopyMotion)
 
-    const { attributes, listeners, node, setNodeRef, transform, transition } =
-        useSortable({
-            id: timetable.id,
-            disabled: isHome,
-            animateLayoutChanges: () => true,
-            transition: { duration: 350, easing: "ease-out" },
-        })
+    const tabRef = useRef<HTMLDivElement>(null)
+    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+        id: timetable.id,
+        disabled: isHome,
+        animateLayoutChanges: () => true,
+        transition: { duration: 350, easing: "ease-out" },
+    })
 
     useLayoutEffect(() => {
         if (isSelected) {
-            node.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
+            tabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
         }
-    }, [isSelected, node])
+    }, [isSelected])
 
     useLayoutEffect(() => {
-        const target = node.current
+        const target = tabRef.current
         if (!target || copyMotion?.id !== timetable.id) return
         const finish = () => {
             const current = useTimetableUIStore.getState()
@@ -173,6 +170,9 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
         }
 
         const destination = target.getBoundingClientRect()
+        // 복사본은 zoom이 적용된 시간표 밖의 document.body에 표시된다.
+        const width = target.offsetWidth
+        const height = target.offsetHeight
         const { source } = copyMotion
         const ghost = target.cloneNode(true) as HTMLElement
         ghost.removeAttribute("data-timetable-tab")
@@ -184,8 +184,8 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
             position: "fixed",
             left: `${destination.left}px`,
             top: `${destination.top}px`,
-            width: `${destination.width}px`,
-            height: `${destination.height}px`,
+            width: `${width}px`,
+            height: `${height}px`,
             transform: "none",
             transformOrigin: "top left",
             transition: "none",
@@ -198,10 +198,13 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
         const animation = ghost.animate(
             [
                 {
-                    transform: `translate(${source.left - destination.left}px, ${source.top - destination.top}px) scale(${source.width / destination.width}, ${source.height / destination.height})`,
+                    transform: `translate(${source.left - destination.left}px, ${source.top - destination.top}px) scale(${source.width / width}, ${source.height / height})`,
                     opacity: 0.6,
                 },
-                { transform: "none", opacity: 1 },
+                {
+                    transform: `scale(${destination.width / width}, ${destination.height / height})`,
+                    opacity: 1,
+                },
             ],
             { duration: 550, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
         )
@@ -211,14 +214,15 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
             ghost.remove()
             target.style.visibility = visibility
         }
-    }, [copyMotion, node, timetable.id])
+    }, [copyMotion, timetable.id])
 
     const getTransformString = (
         transform: { x: number; y: number; scaleX?: number; scaleY?: number } | null,
     ): string => {
         if (!transform) return ""
         const { x, y } = transform
-        return `translate3d(${x}px, ${y}px, 0)`
+        // dnd-kit의 이동 거리는 뷰포트 기준이므로 시간표의 축소 비율을 보정한다.
+        return `translate3d(calc(${x}px / var(--timetable-scale, 1)), calc(${y}px / var(--timetable-scale, 1)), 0)`
     }
 
     const style = {
@@ -229,14 +233,17 @@ const SortableTimetableTab: React.FC<SortableTimetableTabProps> = ({
     }
 
     return (
-        <div
-            ref={setNodeRef}
-            data-timetable-tab={timetable.id}
-            style={style}
-            {...(isHome ? {} : attributes)}
-            {...(isHome ? {} : listeners)}
-        >
-            <TabButton type={isSelected ? "selected" : "default"} onClick={onClick}>
+        // dnd-kit이 측정하는 요소와 실제로 이동하는 탭을 분리하여 축소 시 좌표 오차를 막는다.
+        <div ref={setNodeRef}>
+            <TabButton
+                buttonRef={tabRef}
+                type={isSelected ? "selected" : "default"}
+                data-timetable-tab={timetable.id}
+                style={style}
+                {...(isHome ? {} : attributes)}
+                {...(isHome ? {} : listeners)}
+                onClick={onClick}
+            >
                 <Tooltip title={timetable.name ? timetable.name : t("timetable.noTitle")}>
                     <TimetableName
                         onClick={(e) => {

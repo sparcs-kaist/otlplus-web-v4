@@ -59,9 +59,6 @@ const DropdownWrapper = styled.div<{ isExpand: boolean; width: number }>`
 `
 
 const OptionScroll = styled.div<{
-    top: number
-    left: number
-    width: number
     zindex: number
     isDetail: boolean
 }>`
@@ -69,9 +66,8 @@ const OptionScroll = styled.div<{
     flex-direction: column;
     height: ${(props) => (props.isDetail ? "100px" : "250px")};
     z-index: ${(props) => `${props.zindex}`};
-    width: ${(props) => `${props.width}px`};
-    top: ${(props) => `${props.top + 36}px`};
-    left: ${(props) => `${props.left}px`};
+    position: relative;
+    width: 100%;
     overflow: scroll;
     overflow-x: hidden;
     border-bottom-left-radius: 6px;
@@ -106,18 +102,6 @@ const ScrollableDropdown: React.FC<ScrollableDropdownProps> = ({
     const theme = useTheme()
     const [isExpand, setIsExpand] = useState(false)
 
-    const selectedWrapperRef = useRef<HTMLDivElement>(null)
-
-    const [position, setPosition] = useState<{
-        top: number
-        left: number
-        width: number
-    }>({
-        top: 0,
-        left: 0,
-        width: 0,
-    })
-
     const [maxWidth, setMaxWidth] = useState<number>(0)
 
     useEffect(() => {
@@ -135,59 +119,18 @@ const ScrollableDropdown: React.FC<ScrollableDropdownProps> = ({
         }
     }, [options])
 
-    useEffect(() => {
-        if (selectedWrapperRef.current) {
-            const rect = selectedWrapperRef.current.getBoundingClientRect()
-            setPosition({
-                top: rect.top,
-                left: rect.left,
-                width: Math.max(rect.width, maxWidth),
-            })
-        }
-    }, [isExpand, maxWidth])
-
     const optionScrollRef = useRef<HTMLDivElement>(null)
 
+    // 확대/축소와 관계없이 목록 안에서 선택된 항목의 위치로 스크롤한다.
     useEffect(() => {
-        const updatePosition = () => {
-            if (selectedWrapperRef.current) {
-                const rect = selectedWrapperRef.current.getBoundingClientRect()
-                setPosition({
-                    top: rect.top,
-                    left: rect.left,
-                    width: rect.width,
-                })
-            }
-        }
-
-        updatePosition()
-        window.addEventListener("resize", updatePosition)
-        return () => {
-            window.removeEventListener("resize", updatePosition)
-        }
-    }, [isExpand])
-
-    // 처음 창을 켰을 때 scroll이 selectedOption부터 시작하도록
-    useEffect(() => {
-        if (optionScrollRef.current && options.length > 0 && selectedOption >= 0) {
-            const selectedOptionElement = optionScrollRef.current.children[
-                selectedOption
-            ] as HTMLElement
-            if (selectedOptionElement) {
-                const offsetTop = selectedOptionElement.getBoundingClientRect().top
-                const scrollOffset =
-                    offsetTop - optionScrollRef.current.getBoundingClientRect().top
-                if (optionScrollRef.current) {
-                    optionScrollRef.current.scrollTop = scrollOffset
-                }
-            }
-        }
+        const list = optionScrollRef.current
+        const selected = list?.children[selectedOption]
+        if (list && selected instanceof HTMLElement) list.scrollTop = selected.offsetTop
     }, [selectedOption, isExpand, options])
 
     return (
         <DropdownWrapper isExpand={isExpand} width={maxWidth}>
             <SelectedWrapper
-                ref={selectedWrapperRef}
                 onClick={() => {
                     setIsExpand(!isExpand)
                 }}
@@ -209,14 +152,7 @@ const ScrollableDropdown: React.FC<ScrollableDropdownProps> = ({
                 </IconButton>
             </SelectedWrapper>
             {isExpand && (
-                <OptionScroll
-                    ref={optionScrollRef}
-                    top={position.top}
-                    left={position.left}
-                    width={position.width}
-                    zindex={zindex}
-                    isDetail={isDetail}
-                >
+                <OptionScroll ref={optionScrollRef} zindex={zindex} isDetail={isDetail}>
                     {options.map((option, index) => {
                         const disabled = disabledOptions.includes(index)
                         const selected = selectedOption == index

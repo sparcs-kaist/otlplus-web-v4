@@ -34,7 +34,6 @@ import { queryKeys } from "@/libs/query/queryKeys"
 import { useAPI } from "@/utils/api/useAPI"
 import getSyllabusUrl from "@/utils/timetable/getSyllabusUrl"
 import { timetableItemKey, timetableItemsOverlap } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureInfoSubsection from "./LectureInfoSubsection"
@@ -116,7 +115,6 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
     const theme = useTheme()
     const { t } = useTranslation()
     const { user, status } = useUserStore()
-    const isTablet = useIsDevice("tablet")
 
     const editorSelection = useTimetableUIStore((s) => s.selectedItems)
     const selectedItems = readOnlySelection ? [] : editorSelection
@@ -251,14 +249,14 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                         direction="row"
                         gap={8}
                         align="center"
-                        justify={isTablet ? "space-between" : "center"}
+                        justify={onMobileModalClose ? "space-between" : "center"}
                     >
-                        {isTablet && <div style={{ width: 20 }} />}
+                        {onMobileModalClose && <div style={{ width: 20 }} />}
                         <Typography type="Bigger" color="Text.default">
                             {selectedItems.length}
                             {t("timetable.numSelected")}
                         </Typography>
-                        {isTablet && onMobileModalClose && (
+                        {onMobileModalClose && (
                             <IconButton
                                 aria-label="Close selected items"
                                 onClick={onMobileModalClose}
@@ -330,27 +328,22 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                             direction="row"
                             align="center"
                             gap={8}
-                            justify={
-                                isTablet && onMobileModalClose
-                                    ? "space-between"
-                                    : "center"
-                            }
+                            justify={onMobileModalClose ? "space-between" : "center"}
                             style={{ width: "100%" }}
                         >
-                            {isTablet && onMobileModalClose && (
-                                <div style={{ width: 20 }}></div>
-                            )}
+                            {onMobileModalClose && <div style={{ flex: "0 0 36px" }} />}
                             <Typography type={"Bigger"} color={"Text.default"}>
                                 {selectedLecture.name + selectedLecture.subtitle}
                             </Typography>
-                            {isTablet && onMobileModalClose && (
-                                <Icon
-                                    size={20}
+                            {onMobileModalClose && (
+                                <IconButton
+                                    aria-label={t("common.search.close")}
                                     onClick={onMobileModalClose}
-                                    color={theme.colors.Text.default}
                                 >
-                                    <CloseIcon />
-                                </Icon>
+                                    <Icon size={20} color={theme.colors.Text.default}>
+                                        <CloseIcon />
+                                    </Icon>
+                                </IconButton>
                             )}
                         </FlexWrapper>
                         <Typography type={"Big"} color={"Text.default"}>
@@ -425,6 +418,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                         ref={reviewSectionRef}
                         direction="column"
                         gap={10}
+                        flex="1 1 auto"
                     >
                         <LectureReviewSubsection
                             key={selectedLecture.id}
@@ -432,7 +426,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                             selectedProfessorId={selectedLecture.professors[0]?.id ?? -1}
                         />
                     </LectureDetailWrapper>
-                    {isTablet && !readOnlySelection && (
+                    {onMobileModalClose && !readOnlySelection && (
                         <LectureActionsWrapper
                             direction="row"
                             gap={12}
@@ -445,7 +439,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                                             wishListIds.includes(selectedLecture.id),
                                             selectedLecture.id,
                                         )
-                                        if (onMobileModalClose) onMobileModalClose()
+                                        onMobileModalClose()
                                     }}
                                 >
                                     <Icon size={15}>
@@ -469,7 +463,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                                         type="selected"
                                         onClick={() => {
                                             handleAddToTimetable(selectedLecture)
-                                            if (onMobileModalClose) onMobileModalClose()
+                                            onMobileModalClose()
                                         }}
                                     >
                                         <Icon size={15}>
@@ -486,7 +480,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                                             if (removeLectures) {
                                                 removeLectures(selectedLecture.id)
                                             }
-                                            if (onMobileModalClose) onMobileModalClose()
+                                            onMobileModalClose()
                                         }}
                                     >
                                         <Icon size={15}>

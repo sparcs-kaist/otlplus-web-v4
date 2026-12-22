@@ -16,9 +16,8 @@ import {
     useSelectedLectures,
     useTimetableUIStore,
 } from "@/features/timetable/store/useTimetableUIStore"
-import { media } from "@/styles/themes/media"
+import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import { extractLectures } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 
 const InfoArea = styled.div`
     display: flex;
@@ -33,7 +32,7 @@ const InfoArea = styled.div`
         display: none;
     }
 
-    ${media.laptop} {
+    @media ${compactTimetableQuery} {
         flex-direction: row;
         justify-content: space-around;
         align-items: center;
@@ -42,14 +41,14 @@ const InfoArea = styled.div`
 `
 
 interface TimetableInfoSectionProps {
+    compact?: boolean
     timetableItems: TimetableItem[]
 }
 
 export default function TimetableInfoSection({
+    compact = false,
     timetableItems,
 }: TimetableInfoSectionProps) {
-    const isLaptop = useIsDevice("laptop")
-
     const timetableLectures = useMemo(
         () => extractLectures(timetableItems),
         [timetableItems],
@@ -83,7 +82,7 @@ export default function TimetableInfoSection({
     return (
         <InfoArea>
             {/* 캠퍼스 맵 */}
-            {!isLaptop && (
+            {!compact && (
                 <MapSubSection
                     timetableLectures={timetableLectures}
                     hover={hover}
@@ -97,7 +96,7 @@ export default function TimetableInfoSection({
                 timetableLectures={timetableLectures}
             />
 
-            {!isLaptop && <StyledDivider direction="row" />}
+            {!compact && <StyledDivider direction="row" />}
 
             {/* 총 학점/AU */}
             <CreditScoreSubSection
@@ -106,10 +105,10 @@ export default function TimetableInfoSection({
                 setHover={setHover}
             />
 
-            {!isLaptop && <StyledDivider direction="row" />}
+            {!compact && <StyledDivider direction="row" />}
 
             {/* 시험시간표 */}
-            {!isLaptop && (
+            {!compact && (
                 <ExamTimeSubSection
                     timetableLectures={timetableLectures}
                     hover={hover}
@@ -117,10 +116,10 @@ export default function TimetableInfoSection({
                 />
             )}
 
-            {!isLaptop && <StyledDivider direction="row" />}
+            {!compact && <StyledDivider direction="row" />}
 
             {/* 내보내기 버튼들 */}
-            {!isLaptop && (
+            {!compact && (
                 <UtilButtonsSubSection
                     timetableName={timetableName}
                     timetableItems={timetableItems}

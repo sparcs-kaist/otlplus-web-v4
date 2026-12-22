@@ -8,6 +8,7 @@ export const friends = {
     title: "Friends' Timetables",
     friendList: "Friends ({{count}})",
     selectFriend: "Choose friend",
+    addFriend: "Add friend",
     customBlockDetail: "Schedule details",
     lectureDetail: "Lecture details",
     chooseLecture: "Choose a lecture to see classmates.",

@@ -2,6 +2,7 @@ export const friends = {
     title: "친구 시간표",
     friendList: "친구 목록 ({{count}})",
     selectFriend: "친구 선택",
+    addFriend: "친구 추가",
     customBlockDetail: "일정 상세",
     lectureDetail: "과목 상세",
     chooseLecture: "겹강을 확인할 과목을 선택해 주세요.",

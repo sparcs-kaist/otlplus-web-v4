@@ -22,13 +22,12 @@ import {
 } from "@/features/timetable/store/useTimetableUIStore"
 import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
-import { media } from "@/styles/themes/media"
+import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import type { getAPIResponseType } from "@/utils/api/getAPIType"
 import { useAPI } from "@/utils/api/useAPI"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
 import checkEmpty from "@/utils/search/checkEmpty"
 import { timetableItemsOverlap } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureListBlock from "./LectureListBlock"
@@ -61,7 +60,7 @@ const CourseFadeOverlayWrapper = styled(FlexWrapper)`
     }
 
     /* 상단/하단 페이드 오버레이: 자식 배경에 가려지지 않도록 컨테이너 위에 표시 */
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         &::before,
         &::after {
             width: 100%;
@@ -102,7 +101,7 @@ const CourseBlockWrapper = styled(FlexWrapper)`
     height: 100%;
     flex-grow: 1;
 
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         padding-right: 4px;
     }
 `
@@ -157,6 +156,7 @@ const mergeCoursesById = (response?: GETLecturesResponse) => {
 }
 
 interface LectureListSectionProps {
+    compact?: boolean
     timetableItems: TimetableItem[]
     addLectures: (lectures: Lecture[]) => void
     onLectureSelect?: (lecture: Lecture, e?: React.MouseEvent) => void
@@ -165,6 +165,7 @@ interface LectureListSectionProps {
 const SEARCH_LIMIT = 50
 
 const LectureListSection: React.FC<LectureListSectionProps> = ({
+    compact = false,
     timetableItems,
     addLectures,
     onLectureSelect,
@@ -186,8 +187,6 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
     const onClearSelection = useCallback(() => setSelectedItems([]), [setSelectedItems])
 
     const { ref, inView } = useInView({ threshold: 0 })
-
-    const isTablet = useIsDevice("tablet")
 
     const wrapperRef = useRef<HTMLDivElement>(null)
     const outerRef = useRef<HTMLDivElement>(null)
@@ -315,7 +314,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
 
     // 태블릿에서 스크롤 시 MobileLectureSelector 위치의 lecture를 hoveredLecture로 설정
     const handleMobileScroll = useCallback(() => {
-        if (!isTablet) return
+        if (!compact) return
         if (!courseResultRef.current) {
             setHoveredItems([])
             return
@@ -344,10 +343,10 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
                 setHoveredItems([])
             }
         }
-    }, [isTablet, allLectures, setHoveredItems])
+    }, [compact, allLectures, setHoveredItems])
 
     useEffect(() => {
-        if (!isTablet || !courseResultRef.current) return
+        if (!compact || !courseResultRef.current) return
 
         const container = courseResultRef.current
         container.addEventListener("scroll", handleMobileScroll)
@@ -355,11 +354,11 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
         return () => {
             container.removeEventListener("scroll", handleMobileScroll)
         }
-    }, [isTablet, handleMobileScroll])
+    }, [compact, handleMobileScroll])
 
     // 검색 결과가 로드되면 초기 감지 실행
     useEffect(() => {
-        if (!isTablet || query.isFetching) return
+        if (!compact || query.isFetching) return
         if (selectedLectures && selectedLectures.length > 0) return
 
         // DOM이 렌더링된 후 실행되도록 requestAnimationFrame 두 번 사용
@@ -375,7 +374,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
             cancelAnimationFrame(rafId1)
             cancelAnimationFrame(rafId2)
         }
-    }, [query.isFetching, isTablet, handleMobileScroll, selectedLectures])
+    }, [query.isFetching, compact, handleMobileScroll, selectedLectures])
 
     const handleLikeClick = (wish: boolean, lectureId: number) => {
         if (status === "idle") return
@@ -428,7 +427,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
 
     const handleSetHoveredLecture = useCallback(
         (lecture: Lecture) => {
-            if (isTablet) return
+            if (compact) return
             if (useTimetableUIStore.getState().isKeyboardNavigating) return
             setHoveredItems((prev) => {
                 if (
@@ -440,14 +439,14 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
                 return [{ kind: TimetableItemKind.LECTURE, data: lecture }]
             })
         },
-        [isTablet, setHoveredItems],
+        [compact, setHoveredItems],
     )
 
     const handleClearHoveredLecture = useCallback(() => {
-        if (isTablet) return
+        if (compact) return
         if (useTimetableUIStore.getState().isKeyboardNavigating) return
         setHoveredItems([])
-    }, [isTablet, setHoveredItems])
+    }, [compact, setHoveredItems])
 
     const handleSetSelectedLecture = useCallback(
         (lecture: Lecture, e?: React.MouseEvent) => {
@@ -506,6 +505,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
                             {searchResult.courses.map((course) => (
                                 <LectureListBlock
                                     key={course.id}
+                                    compact={compact}
                                     course={course}
                                     hoveredLecture={hoveredLecture}
                                     selectedLectures={selectedLectures}
@@ -525,7 +525,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
                                 <LoadingCircle ref={ref} />
                             )}
                         </CourseBlockWrapper>
-                        {isTablet && <MobileLectureSelector />}
+                        {compact && <MobileLectureSelector />}
                     </CourseResultWrapper>
                 </CourseFadeOverlayWrapper>
             ) : (
@@ -539,6 +539,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
 
 const LectureListSectionMemo = React.memo(LectureListSection, (prev, next) => {
     return (
+        prev.compact === next.compact &&
         prev.timetableItems === next.timetableItems &&
         prev.addLectures === next.addLectures &&
         prev.onLectureSelect === next.onLectureSelect
