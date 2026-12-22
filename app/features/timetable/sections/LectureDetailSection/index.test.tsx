@@ -6,13 +6,11 @@ import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { act, fireEvent, render, screen } from "@/test/test-utils"
 import { useAPI } from "@/utils/api/useAPI"
-import useIsDevice from "@/utils/useIsDevice"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureDetailSection from "."
 
 vi.mock("@/utils/api/useAPI", () => ({ useAPI: vi.fn() }))
-vi.mock("@/utils/useIsDevice", () => ({ default: vi.fn() }))
 vi.mock("@/libs/mixpanel", () => ({ trackEvent: vi.fn() }))
 vi.mock("@/common/components/timetable/Tile", () => ({
     flattenTimeTableColors: () => ["#fff"],
@@ -74,7 +72,6 @@ const overlapCalls = () =>
 
 beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(useIsDevice).mockReturnValue(false)
     useUserStore.setState({ user: { id: 7, name: "Viewer" }, status: "success" })
     useTimetableUIStore.setState({
         selectedItems: [{ kind: "lecture", data: lecture }],
@@ -114,7 +111,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-    vi.mocked(useIsDevice).mockReturnValue(false)
     useTimetableUIStore.setState(useTimetableUIStore.getInitialState())
     useUserStore.setState(useUserStore.getInitialState())
 })
@@ -187,7 +183,6 @@ it("keeps a single selected custom block visible instead of a hovered lecture", 
 })
 
 it("lets mobile users close the selected items list", () => {
-    vi.mocked(useIsDevice).mockReturnValue(true)
     const onClose = vi.fn()
     renderSelection([custom], [], onClose)
     fireEvent.click(screen.getByRole("button", { name: "Close selected items" }))
@@ -257,8 +252,7 @@ describe("timetable lecture friend overlaps", () => {
     it.each([false, true])(
         "shows all friend groups for a selected lecture (mobile: %s)",
         (mobile) => {
-            vi.mocked(useIsDevice).mockReturnValue(mobile)
-            renderDetail()
+            renderDetail({ onMobileModalClose: mobile ? vi.fn() : undefined })
 
             expect(overlapCalls()).toContainEqual([
                 "GET",
@@ -377,7 +371,6 @@ describe("timetable lecture friend overlaps", () => {
     it.each([false, true])(
         "preserves the mobile timetable action (already added: %s)",
         (alreadyAdded) => {
-            vi.mocked(useIsDevice).mockReturnValue(true)
             const addLectures = vi.fn()
             const removeLectures = vi.fn()
             const onMobileModalClose = vi.fn()

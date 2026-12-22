@@ -40,9 +40,6 @@ vi.mock("@/utils/api/useAPI", () => ({
 vi.mock("@/utils/logger", () => ({
     default: { error: mocks.loggerError },
 }))
-vi.mock("@/utils/useIsDevice", () => ({
-    default: () => false,
-}))
 vi.mock("@/utils/zustand/useThemeStore", () => ({
     default: () => ({ displayedTheme: "light" }),
 }))

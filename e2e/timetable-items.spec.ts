@@ -614,6 +614,7 @@ test("mobile selection details include custom blocks and can be closed", async (
 
 for (const viewport of [
     { name: "desktop", width: 1920, height: 1080 },
+    { name: "tablet", width: 1032, height: 1376 },
     { name: "mobile", width: 390, height: 844 },
 ]) {
     test(`${viewport.name} own timetable shows classmates between course information and reviews`, async ({
@@ -706,7 +707,7 @@ for (const viewport of [
             ).toBeVisible()
         }
         await lectureTile.click()
-        const detail = viewport.name === "mobile" ? page.getByRole("dialog") : page
+        const detail = viewport.name === "desktop" ? page : page.getByRole("dialog")
         await expect(detail.getByText("CS300 (A)", { exact: true })).toBeVisible()
         const courseInfo = detail.getByText("Major Required", { exact: true })
         const classmate = detail.getByRole("button", { name: "Alex", exact: true })

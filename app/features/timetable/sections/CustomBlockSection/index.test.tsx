@@ -3,11 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { act, fireEvent, render, screen, waitFor } from "@/test/test-utils"
-import useIsDevice from "@/utils/useIsDevice"
 
 import CustomBlockSection from "."
 
-vi.mock("@/utils/useIsDevice", () => ({ default: vi.fn() }))
 vi.mock("react-i18next", () => ({
     useTranslation: () => ({
         t: (key: string, options?: { index?: number }) =>
@@ -33,7 +31,6 @@ const callbacks = {
 }
 
 beforeEach(() => {
-    vi.mocked(useIsDevice).mockReturnValue(false)
     Object.values(callbacks).forEach((callback) =>
         callback.mockReset().mockResolvedValue(true),
     )
@@ -231,8 +228,7 @@ it("shows only the close button for a new block and neither action when editing 
 })
 
 it("keeps mobile close and delete actions and deletes only the selected block", async () => {
-    vi.mocked(useIsDevice).mockReturnValue(true)
-    render(<CustomBlockSection {...callbacks} isPending={false} />)
+    render(<CustomBlockSection compact {...callbacks} isPending={false} />)
     expect(
         screen.getByRole("button", { name: "Close custom block editor" }),
     ).toBeVisible()

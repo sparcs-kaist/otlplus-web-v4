@@ -20,7 +20,6 @@ import type { TimeBlock } from "@/common/schemas/timeblock"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { hasInternalTimeOverlap } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 
 const CustomBlockSectionInner = styled(FlexWrapper)`
     ::-webkit-scrollbar {
@@ -36,6 +35,7 @@ const FieldLabel = styled(Typography)`
 `
 
 interface CustomBlockSectionProps {
+    compact?: boolean
     addCustomBlock: (data: Omit<CustomBlock, "id">) => Promise<boolean>
     updateCustomBlock: (id: number, data: Omit<CustomBlock, "id">) => Promise<boolean>
     removeItems: (items: TimetableItem[]) => Promise<boolean>
@@ -45,6 +45,7 @@ interface CustomBlockSectionProps {
 }
 
 function CustomBlockSection({
+    compact = false,
     addCustomBlock,
     updateCustomBlock,
     removeItems,
@@ -53,7 +54,6 @@ function CustomBlockSection({
 }: CustomBlockSectionProps) {
     const { t } = useTranslation()
     const theme = useTheme()
-    const isTablet = useIsDevice("tablet")
 
     const currentTimetableId = useTimetableUIStore((s) => s.currentTimetableId)
     const currentTimetableName = useTimetableUIStore((s) => s.currentTimetableName)
@@ -229,7 +229,7 @@ function CustomBlockSection({
                             handleChange={setTitle}
                             style={{ fontSize: "20px", paddingLeft: "0px" }}
                         />
-                        {isTablet && customBlock && (
+                        {compact && customBlock && (
                             <IconButton
                                 aria-label="Delete custom block"
                                 disabled={isPending}
@@ -240,7 +240,7 @@ function CustomBlockSection({
                                 </Icon>
                             </IconButton>
                         )}
-                        {(isTablet || !customBlock) && (
+                        {(compact || !customBlock) && (
                             <IconButton
                                 aria-label="Close custom block editor"
                                 onClick={closeEditor}
