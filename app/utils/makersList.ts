@@ -316,6 +316,7 @@ export const MakersList: MakersWrapper[] = [
                 members: [
                     { name: "박지호", nickname: "night", hover: "" },
                     { name: "임가은", nickname: "casio", hover: "" },
+                    { name: "박현우", nickname: "namu", hover: "OTL팀 최고!!" },
                 ],
             },
             {
@@ -332,7 +333,7 @@ export const MakersList: MakersWrapper[] = [
                     { name: "임가은", nickname: "casio", hover: "" },
                     { name: "최우석", nickname: "oosoi", hover: "" },
                     { name: "이민욱", nickname: "ryan", hover: "" },
-                    { name: "강재환", nickname: "yaong", hover: "여기에 쓰면 돼요?" },
+                    { name: "강재환", nickname: "yaong", hover: "H̶̨̡̡̨̧̨̛͎̮͍̯̫̼̪̭̦͓͈̙̮͚͍̭̫̳͓̬̱̒͐̈́̉͐͐̾͋̀̓̌͂̈́̈́̿̔̎͌̏͑̒̅̐͒͐̂̽̉̐̉̔̃̄͑͂̈͆̄͆͋̕̕̕͠͠͠ͅͅe̸̟͐́̽̽͂̎̽̃͋̈́̾̌͑̕͝l̷͓̞̦͔̹̥͔̯̗̺̣̝̬͎̫̬̖̬̟̍̀̈́͘͘͜͜ͅl̶̨̛̞̭͍͚̯̭̞̗͚̲͇̯̟͇̤̭̫̯̮̰̝͔͎̬͕̤͇̺̲̮̺͈̿͛̋̊̾̈́̈́̈́̀̂̊͊̃̀̽̀̏̎͑̊̐̍̈̆͑̿̑͒̄͋̂̑͋́͆̔̈́͘͘̕̚͘͜ͅo̸̡̡̧̡̼̮̳̗̪̪͙̝̱̦̯̰̰̞̟̞̗̤̪̦̪̻̬͍͍͍̬̐̉̑͋̓̑̍̈̉̉̽̿̃͗̏̔͆̋̾̔͑͊̽̾̀́͒͊̚͘̚̕̕͘̕͠͠ͅ ̴̢̢̢̨̧̛̟͍͈̬̪͈̪̱̱̺̖̘͕͎̳͉̘̺̫͎̰͚̗̰̭̼̬̬̺͕̖̭͚͉̱͉̩͕̰̬̺̼͖͂̏͆̿̄̑͑̊́͛̅̉̂͑̓͆̎̄̆̈̀̐͐̔́͑̈͒̿̽͐͘̕͜͝͠ͅW̸̧̛̱̗͇̝̳̺̙̹̣̤̱̱̩͆̊̈́̈́͋̉̐͒̊̊̐͐̈́́̊̓̎̐̍̈́̈́͌̎͗̍̔̓̽̊̔͊̕͘o̵̢̧͔̣̹̰͈̯̼͙̥͇̮̗̝̝̫͙̟̠̰̬͍͎̟̗̪̗̬̒̅̒̌̽̉̚͜͠r̴̛̟̟̣̝̱̽͑̈́̾͆̅̑͒̂̓͑̔̈́̆̎̇̒̈́̈́̄̔̐̏̋̾̌͂̕̚̕̚͠͝͠l̷̡̢̡̢̻͔͔̘̙̖̦͕̭̘̦͔̝̰̙͖͈̘̩̥̐̿̀̋͊͗̓̋̇̅̃̍̂͛́́͐͑͗̑͂͐͜͠͝͠d̸̛̛̻͉̀͛̊͐̈́̓̈͛̈́̾̓̑́̊͆̈́͒̀̑̐̈́͛͒̔̈́͂͆̉̍̉̂̉̀̏̚͘͠͝͠!̵̨̨͙̝͇͎̣̯̱̝̦̳̟͎͈̻͕͙̪̱̞̮̳̬̭̗̠̼̫̓̆̒͋̓͑͛́́̕ͅ" },
                     {
                         name: "박현우",
                         nickname: "namu",
@@ -343,7 +344,7 @@ export const MakersList: MakersWrapper[] = [
                         nickname: "larry",
                         hover: "서버 리드 2023-03 ~ 2025.12",
                     },
-                    { name: "권혁원", nickname: "gb", hover: "" },
+                    { name: "권혁원", nickname: "gb", hover: "원래는 OTL을 할려고 했었다" },
                     { name: "박종석", nickname: "jk", hover: "OTL 화이팅~" },
                     { name: "배지훈", nickname: "badge", hover: "" },
                     { name: "박진웅", nickname: "jin", hover: "" },
@@ -368,6 +369,21 @@ export const MakersList: MakersWrapper[] = [
                         name: "김현민",
                         nickname: "scotch",
                         hover: "21의라스트댄스",
+                    },
+                    {
+                        name: "민지연",
+                        nickname: "mingle",
+                        hover: "오늘도 OTL 서비스를 이용해주셔서 감사합니다.",
+                    },
+                    {
+                        name: "박정민",
+                        nickname: "oganesson",
+                        hover: "(관리자에 의해 가려진 메세지입니다.)",
+                    },
+                    {
+                        name: "최태훈",
+                        nickname: "autumn",
+                        hover: "가을가을",
                     },
                 ],
             },
