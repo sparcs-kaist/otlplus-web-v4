@@ -426,6 +426,7 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                         ref={reviewSectionRef}
                         direction="column"
                         gap={10}
+                        flex="1 1 auto"
                     >
                         <LectureReviewSubsection
                             key={selectedLecture.id}

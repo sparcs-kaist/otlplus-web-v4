@@ -1,11 +1,25 @@
 import React, { useEffect, useState } from "react"
 
+import styled from "@emotion/styled"
+import { useTranslation } from "react-i18next"
 import { useInView } from "react-intersection-observer"
 
 import LoadingCircle from "@/common/components/LoadingCircle"
 import ReviewBlock from "@/common/components/reviews/ReviewBlock"
 import { ReviewModeEnum } from "@/common/enum/reviewModeEnum"
+import Typography from "@/common/primitives/Typography"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
+
+const NoReviewText = styled(Typography)`
+    width: 100%;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+    text-align: center;
+    word-break: keep-all;
+`
 
 interface LectureReviewSubsectionProps {
     selectedCourseId: number | null
@@ -16,6 +30,7 @@ const LectureReviewSubsection: React.FC<LectureReviewSubsectionProps> = ({
     selectedCourseId,
     selectedProfessorId,
 }) => {
+    const { t } = useTranslation()
     const [paramsFixed, setParamsFixed] = useState(false)
 
     const { query, setParams, data } = useInfiniteAPI("GET", "/reviews", {
@@ -51,7 +66,12 @@ const LectureReviewSubsection: React.FC<LectureReviewSubsectionProps> = ({
 
     return (
         <>
-            {data?.reviews.map((review) => (
+            {query.isSuccess && data.reviews.length === 0 && (
+                <NoReviewText type="Bigger" color="Text.placeholder" role="status">
+                    {t("common.review.empty")}
+                </NoReviewText>
+            )}
+            {data.reviews.map((review) => (
                 <ReviewBlock review={review} key={review.id} linkToDictionary={true} />
             ))}
             {query.hasNextPage && <LoadingCircle ref={ref} />}
