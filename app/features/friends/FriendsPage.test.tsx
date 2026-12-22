@@ -1206,16 +1206,17 @@ describe("mobile friend timetable navigation", () => {
         },
     )
 
-    it("clears block details and tile selection when closing the desktop detail or changing timetable", () => {
+    it("clears desktop block details on deselection or timetable change without a close button", () => {
         testWindow.happyDOM.setViewport({ width: 1440, height: 844 })
         renderPage("/friends?friendId=7&year=2026&semester=3&timetableId=42")
         const tile = screen.getByRole("button", { name: "Custom tile: Club meeting" })
         fireEvent.pointerDown(tile)
-        fireEvent.click(
-            within(screen.getByRole("region")).getByRole("button", {
+        expect(
+            within(screen.getByRole("region")).queryByRole("button", {
                 name: "common.search.close",
             }),
-        )
+        ).not.toBeInTheDocument()
+        fireEvent.pointerDown(tile)
         expect(
             screen.queryByRole("region", { name: "friends.customBlockDetail" }),
         ).not.toBeInTheDocument()

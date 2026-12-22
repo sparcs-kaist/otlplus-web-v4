@@ -219,9 +219,8 @@ test("creates, edits, exports, and deletes one custom block with multiple time s
     await expect(page.locator(".block-title", { hasText: "Focus time" })).toHaveCount(4)
     expect(blocks).toHaveLength(1)
     expect(blocks[0]).toMatchObject({
-        day: 0,
-        begin: 600,
-        end: 690,
+        block_name: "Focus time",
+        place: "Library",
         times: [
             { day: 0, begin: 600, end: 690 },
             { day: 0, begin: 840, end: 900 },
@@ -229,7 +228,10 @@ test("creates, edits, exports, and deletes one custom block with multiple time s
             { day: 4, begin: 1380, end: 1440 },
         ],
     })
-    await page.reload()
+    await Promise.all([
+        page.waitForResponse(/\/api\/v2\/timetables\/1\/items(?:\?|$)/),
+        page.reload(),
+    ])
     await expect(page.locator(".block-title", { hasText: "Focus time" })).toHaveCount(4)
     await page.locator(".block-title", { hasText: "Focus time" }).first().click()
     await expect(draftTimes).toHaveCount(4)
@@ -278,17 +280,11 @@ test("creates, edits, exports, and deletes one custom block with multiple time s
     for (const tile of await page.locator(".custom-block-tile").all())
         await expect(tile).toHaveCSS("opacity", "1")
     await expect(
-        page
-            .getByRole("button", { name: "Delete custom block", exact: true })
-            .locator("div")
-            .first(),
-    ).toHaveCSS("color", "rgb(189, 189, 189)")
+        page.getByRole("button", { name: "Delete custom block", exact: true }),
+    ).toHaveCount(0)
     await expect(
-        page
-            .getByRole("button", { name: "Close custom block editor" })
-            .locator("div")
-            .first(),
-    ).toHaveCSS("color", "rgb(189, 189, 189)")
+        page.getByRole("button", { name: "Close custom block editor" }),
+    ).toHaveCount(0)
     await page.getByPlaceholder(/Name|일정 이름/).fill("Focus time updated")
     await page.getByRole("button", { name: /Remove time slot 2|시간대 2 삭제/ }).click()
     await expect(draftTimes).toHaveCount(3)
@@ -306,9 +302,7 @@ test("creates, edits, exports, and deletes one custom block with multiple time s
         page.locator(".block-title", { hasText: "Focus time updated" }),
     ).toHaveCount(3)
     expect(patchBody).toMatchObject({
-        day: 2,
-        begin: 600,
-        end: 690,
+        block_name: "Focus time updated",
         times: [
             { day: 2, begin: 600, end: 690 },
             { day: 4, begin: 1380, end: 1440 },
@@ -317,7 +311,7 @@ test("creates, edits, exports, and deletes one custom block with multiple time s
     })
 
     await page.locator(".block-title", { hasText: "Focus time updated" }).last().click()
-    await page.getByRole("button", { name: "Delete custom block", exact: true }).click()
+    await page.keyboard.press("Delete")
     await expect(draftTimes).toHaveCount(0)
     await expect(page.locator(".block-title")).toHaveCount(0)
     expect(blocks).toHaveLength(0)

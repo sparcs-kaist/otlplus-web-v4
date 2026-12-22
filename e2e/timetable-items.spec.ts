@@ -595,6 +595,12 @@ test("mobile selection details include custom blocks and can be closed", async (
 
     await page.locator('[data-custom-block-id="7"] .custom-block-tile').first().click()
     await expect(page.getByPlaceholder(/Name|일정 이름/)).toBeVisible()
+    await expect(
+        page.getByRole("button", { name: "Close custom block editor" }),
+    ).toBeVisible()
+    await expect(
+        page.getByRole("button", { name: "Delete custom block", exact: true }),
+    ).toBeVisible()
     await page
         .locator(".lecture-tile")
         .first()

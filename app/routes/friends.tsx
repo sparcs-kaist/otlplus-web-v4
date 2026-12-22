@@ -539,7 +539,6 @@ export default function FriendsPage() {
         <FriendCustomBlockDetail
             block={activeCustomBlock}
             timetableName={timetableName}
-            onClose={closeDetail}
         />
     ) : activeLecture ? (
         <LectureDetailSection
@@ -677,13 +676,15 @@ export default function FriendsPage() {
             <Modal
                 isOpen={isTablet && selectedCustomBlock !== null}
                 onClose={closeDetail}
-                title={t("friends.customBlockDetail")}
+                ariaLabel={t("friends.customBlockDetail")}
+                header={false}
                 fullScreen
             >
                 {selectedCustomBlock && (
                     <FriendCustomBlockDetail
                         block={selectedCustomBlock}
                         timetableName={timetableName}
+                        onClose={closeDetail}
                     />
                 )}
             </Modal>

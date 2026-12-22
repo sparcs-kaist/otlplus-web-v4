@@ -544,6 +544,7 @@ for (const viewport of [
         await page.locator(".custom-block-tile").first().click()
         const customDialog = page.getByRole("dialog", { name: "일정 상세" })
         await expect(customDialog).toBeVisible()
+        await expect(customDialog.getByText("일정 상세", { exact: true })).toHaveCount(0)
         await expect(customDialog).toContainText("학술문화관 2층")
         await expect(customDialog.getByRole("textbox")).toHaveCount(0)
         await customDialog.getByRole("button", { name: "닫기", exact: true }).click()

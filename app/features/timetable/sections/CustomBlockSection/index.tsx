@@ -20,6 +20,7 @@ import type { TimeBlock } from "@/common/schemas/timeblock"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { hasInternalTimeOverlap } from "@/utils/timetable/timetableItems"
+import useIsDevice from "@/utils/useIsDevice"
 
 const CustomBlockSectionInner = styled(FlexWrapper)`
     ::-webkit-scrollbar {
@@ -52,6 +53,7 @@ function CustomBlockSection({
 }: CustomBlockSectionProps) {
     const { t } = useTranslation()
     const theme = useTheme()
+    const isTablet = useIsDevice("tablet")
 
     const currentTimetableId = useTimetableUIStore((s) => s.currentTimetableId)
     const currentTimetableName = useTimetableUIStore((s) => s.currentTimetableName)
@@ -227,37 +229,27 @@ function CustomBlockSection({
                             handleChange={setTitle}
                             style={{ fontSize: "20px", paddingLeft: "0px" }}
                         />
-                        <FlexWrapper direction="row" gap={0}>
+                        {isTablet && customBlock && (
                             <IconButton
                                 aria-label="Delete custom block"
-                                styles={customBlock ? undefined : { display: "none" }}
-                                onClick={
-                                    customBlock && !isPending
-                                        ? () => void handleDelete()
-                                        : undefined
-                                }
+                                disabled={isPending}
+                                onClick={() => void handleDelete()}
                             >
-                                <Icon
-                                    size={20}
-                                    color={theme.colors.Text.default}
-                                    onClick={() => {}}
-                                >
+                                <Icon size={20} color={theme.colors.Text.default}>
                                     <Delete />
                                 </Icon>
                             </IconButton>
+                        )}
+                        {(isTablet || !customBlock) && (
                             <IconButton
                                 aria-label="Close custom block editor"
                                 onClick={closeEditor}
                             >
-                                <Icon
-                                    size={20}
-                                    color={theme.colors.Text.default}
-                                    onClick={() => {}}
-                                >
+                                <Icon size={20} color={theme.colors.Text.default}>
                                     <Close />
                                 </Icon>
                             </IconButton>
-                        </FlexWrapper>
+                        )}
                     </FlexWrapper>
                     <FlexWrapper direction="row" gap={10}>
                         <FieldLabel type="NormalBold" color="Text.light">
@@ -278,34 +270,25 @@ function CustomBlockSection({
                             flex="1"
                             style={{ minWidth: 0 }}
                         >
-                            {times.length === 0 ? (
+                            {times.map((time, index) => (
                                 <TimeFilterArea
-                                    timeFilter={null}
-                                    setTimeFilter={undefined}
+                                    key={index}
+                                    timeFilter={time}
+                                    disabled={isPending}
+                                    removeLabel={t("timetable.customBlock.removeTime", {
+                                        index: index + 1,
+                                    })}
+                                    setTimeFilter={() => {
+                                        setTimes((previous) =>
+                                            previous.filter(
+                                                (_, timeIndex) => timeIndex !== index,
+                                            ),
+                                        )
+                                        setTimeBlock(null)
+                                    }}
                                 />
-                            ) : (
-                                times.map((time, index) => (
-                                    <TimeFilterArea
-                                        key={index}
-                                        timeFilter={time}
-                                        disabled={isPending}
-                                        removeLabel={t(
-                                            "timetable.customBlock.removeTime",
-                                            {
-                                                index: index + 1,
-                                            },
-                                        )}
-                                        setTimeFilter={() => {
-                                            setTimes((previous) =>
-                                                previous.filter(
-                                                    (_, timeIndex) => timeIndex !== index,
-                                                ),
-                                            )
-                                            setTimeBlock(null)
-                                        }}
-                                    />
-                                ))
-                            )}
+                            ))}
+                            <TimeFilterArea timeFilter={null} setTimeFilter={undefined} />
                         </FlexWrapper>
                     </FlexWrapper>
                     <FlexWrapper direction="row" gap={10} align="center">
