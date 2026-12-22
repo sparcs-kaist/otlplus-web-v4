@@ -147,6 +147,36 @@ it("uses kind and id for modifier selection and includes custom blocks in shift 
     expect(useTimetableUIStore.getState().selectedItems).toEqual([items[0], items[2]])
 })
 
+it("opens the editor only when a custom block is the sole remaining selection", () => {
+    const course = lecture(7)
+    const block = custom(7)
+    const { result } = setup([course, block])
+    const toggle = (item: TimetableItem) =>
+        act(() =>
+            result.current.onItemSelect(item, {
+                ctrlKey: true,
+                metaKey: true,
+            } as React.MouseEvent),
+        )
+
+    toggle(course)
+    toggle(block)
+    expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
+    toggle(course)
+    expect(useTimetableUIStore.getState()).toMatchObject({
+        selectedItems: [block],
+        selectedCustomBlock: block.data,
+        isCustomBlockSectionOpen: true,
+    })
+    toggle(course)
+    toggle(block)
+    expect(useTimetableUIStore.getState()).toMatchObject({
+        selectedItems: [course],
+        selectedCustomBlock: null,
+        isCustomBlockSectionOpen: false,
+    })
+})
+
 it("pastes mixed items and removes both kinds of conflicts with one atomic editor call", async () => {
     const existing = [custom(7, 600), lecture(9, 720)]
     const incoming = [lecture(1, 600), custom(10, 720)]
@@ -248,6 +278,67 @@ it("copies and cuts custom selection while protecting actual enrolled timetable 
     act(() => useTimetableUIStore.getState().setCurrentTimetableId(null))
     fireEvent.keyDown(document.body, { key: "Delete" })
     expect(operations.removeItems).not.toHaveBeenCalled()
+})
+
+it("preserves items copied from a read-only friend timetable", () => {
+    const copied = [lecture(7), custom(8)]
+    useTimetableUIStore.getState().setClipboard({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+
+    setup()
+
+    expect(useTimetableUIStore.getState().clipboard).toEqual({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+})
+
+it.each([
+    { year: 2025, semester: 1 },
+    { year: 2026, semester: 3 },
+])(
+    "blocks a mixed paste from $year-$semester until the destination matches",
+    ({ year, semester }) => {
+        const { operations } = setup([lecture(1)])
+        const alert = vi.fn()
+        const confirm = vi.fn()
+        vi.stubGlobal("alert", alert)
+        vi.stubGlobal("confirm", confirm)
+        const items = [lecture(2), custom(8, 720)]
+        useTimetableUIStore.getState().setClipboard({
+            items,
+            friendSource: { userId: 1, year, semester },
+        })
+
+        shortcut("v")
+        expect(alert).toHaveBeenCalledExactlyOnceWith("timetable.pasteSemesterMismatch")
+        expect(confirm).not.toHaveBeenCalled()
+        expect(operations.addItems).not.toHaveBeenCalled()
+
+        act(() => useTimetableUIStore.setState({ year, semesterEnum: semester }))
+        confirm.mockReturnValue(true)
+        shortcut("v")
+        expect(alert).toHaveBeenCalledOnce()
+        expect(confirm).toHaveBeenCalledExactlyOnceWith("timetable.pasteLectureConflict")
+        expect(operations.addItems).toHaveBeenCalledExactlyOnceWith(items, [lecture(1)], {
+            flash: true,
+        })
+    },
+)
+
+it("allows a custom-only paste across semesters", () => {
+    const { operations } = setup([])
+    const items = [custom(8)]
+    useTimetableUIStore.getState().setClipboard({
+        items,
+        friendSource: { userId: 1, year: 2025, semester: 3 },
+    })
+    shortcut("v")
+    expect(operations.addItems).toHaveBeenCalledExactlyOnceWith(items, [], {
+        flash: true,
+    })
 })
 
 it("does not delete a clipboard lecture already in the target when pasting a legacy overlapping block", async () => {

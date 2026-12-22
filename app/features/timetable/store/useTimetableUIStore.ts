@@ -2,24 +2,32 @@ import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 
 import { SemesterEnum } from "@/common/enum/semesterEnum"
+import { TimetableItemKind } from "@/common/enum/timetableItemKind"
 import type { CustomBlock } from "@/common/schemas/customBlock"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimeBlock } from "@/common/schemas/timeblock"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import { extractLectures } from "@/utils/timetable/timetableItems"
 
+type TimetableClipboard = { items: TimetableItem[] } & (
+    | { sourceKey: string; friendSource?: never }
+    | {
+          sourceKey?: never
+          friendSource: { userId: number; year: number; semester: SemesterEnum }
+      }
+)
+
 interface TimetableUIState {
     // 1. 시간표 & 리스트 상호작용
     hoveredItems: TimetableItem[]
     selectedItems: TimetableItem[]
-    clipboard: { items: TimetableItem[]; sourceKey: string } | null
+    clipboard: TimetableClipboard | null
     timeFilter: TimeBlock | null
 
     // 2. 검색 상태 (단축키 훅과 리스트 섹션 공유용)
     searchLectures: Lecture[]
 
     // 3. 모달 및 UI 토글
-    isShortcutModalOpen: boolean
     mobileSearchOpen: boolean
     isKeyboardNavigating: boolean
 
@@ -57,7 +65,6 @@ interface TimetableUIState {
     setSearchLectures: (
         lecturesOrUpdater: Lecture[] | ((prev: Lecture[]) => Lecture[]),
     ) => void
-    setIsShortcutModalOpen: (val: boolean | ((prev: boolean) => boolean)) => void
     setMobileSearchOpen: (val: boolean | ((prev: boolean) => boolean)) => void
     setIsKeyboardNavigating: (val: boolean | ((prev: boolean) => boolean)) => void
 
@@ -97,7 +104,6 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
     clipboard: null,
     timeFilter: null,
     searchLectures: [],
-    isShortcutModalOpen: false,
     mobileSearchOpen: false,
     isKeyboardNavigating: false,
 
@@ -121,9 +127,31 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
             hoveredItems: typeof val === "function" ? val(state.hoveredItems) : val,
         })),
     setSelectedItems: (val) =>
-        set((state) => ({
-            selectedItems: typeof val === "function" ? val(state.selectedItems) : val,
-        })),
+        set((state) => {
+            const selectedItems =
+                typeof val === "function" ? val(state.selectedItems) : val
+            const single = selectedItems.length === 1 ? selectedItems[0] : undefined
+            if (single?.kind === TimetableItemKind.CUSTOM) {
+                return {
+                    selectedItems,
+                    // 같은 블록의 데이터가 갱신돼도 작성 중인 내용을 유지한다.
+                    selectedCustomBlock:
+                        state.selectedCustomBlock?.id === single.data.id
+                            ? state.selectedCustomBlock
+                            : single.data,
+                    isCustomBlockSectionOpen: true,
+                    timeFilter: null,
+                }
+            }
+            // 새 블록을 작성할 때도 선택 목록은 비어 있다.
+            if (!selectedItems.length && !state.selectedCustomBlock)
+                return { selectedItems }
+            return {
+                selectedItems,
+                selectedCustomBlock: null,
+                isCustomBlockSectionOpen: false,
+            }
+        }),
     setClipboard: (clipboard) => set({ clipboard }),
     setTimeFilter: (val) =>
         set((state) => ({
@@ -132,11 +160,6 @@ export const useTimetableUIStore = create<TimetableUIState>((set) => ({
     setSearchLectures: (val) =>
         set((state) => ({
             searchLectures: typeof val === "function" ? val(state.searchLectures) : val,
-        })),
-    setIsShortcutModalOpen: (val) =>
-        set((state) => ({
-            isShortcutModalOpen:
-                typeof val === "function" ? val(state.isShortcutModalOpen) : val,
         })),
     setMobileSearchOpen: (val) =>
         set((state) => ({

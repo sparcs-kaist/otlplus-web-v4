@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 
 import { OSEnum } from "@/common/enum/osEnum"
+import { semesterToString } from "@/common/enum/semesterEnum"
 import { TimetableItemKind } from "@/common/enum/timetableItemKind"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
@@ -67,8 +68,6 @@ export function useTimetableKeyboard({
     const searchLectures = useTimetableUIStore((s) => s.searchLectures)
     const hover = useHoveredLectures()
     const setHoveredItems = useTimetableUIStore((s) => s.setHoveredItems)
-    const isShortcutModalOpen = useTimetableUIStore((s) => s.isShortcutModalOpen)
-    const setIsShortcutModalOpen = useTimetableUIStore((s) => s.setIsShortcutModalOpen)
     const lastSelectedTime = useRef<number | null>(null)
 
     const onItemSelect = useCallback(
@@ -161,7 +160,8 @@ export function useTimetableKeyboard({
     })
 
     useEffect(() => {
-        useTimetableUIStore.getState().setClipboard(null)
+        const state = useTimetableUIStore.getState()
+        if (!state.clipboard?.friendSource) state.setClipboard(null)
         lastSelectedTime.current = null
     }, [year, semesterEnum])
 
@@ -169,7 +169,7 @@ export function useTimetableKeyboard({
         async () => {},
     )
     handleKeyDownRef.current = async (event) => {
-        if (event.isComposing) return
+        if (event.isComposing || document.querySelector('[aria-modal="true"]')) return
         const isMod =
             platform === OSEnum.IOS || platform === OSEnum.MAC
                 ? event.metaKey
@@ -182,7 +182,6 @@ export function useTimetableKeyboard({
             ui.setSelectedCustomBlock(null)
             ui.setIsCustomBlockSectionOpen(false)
             ui.setTimeFilter(null)
-            if (isShortcutModalOpen) setIsShortcutModalOpen(false)
             event.preventDefault()
             return
         }
@@ -195,12 +194,6 @@ export function useTimetableKeyboard({
             target.isContentEditable
         )
             return
-        if (isMod && key === "/") {
-            event.preventDefault()
-            setIsShortcutModalOpen((previous) => !previous)
-            return
-        }
-        if (isShortcutModalOpen) return
         const editable = !isLoggedIn || currentTimetableId !== null
         if (isMod && (key === "z" || key === "y")) {
             event.preventDefault()
@@ -235,6 +228,20 @@ export function useTimetableKeyboard({
             }
             if (!ui.clipboard?.items.length) return
             event.preventDefault()
+            const { friendSource } = ui.clipboard
+            if (
+                friendSource &&
+                (friendSource.year !== year || friendSource.semester !== semesterEnum) &&
+                ui.clipboard.items.some((item) => item.kind === TimetableItemKind.LECTURE)
+            ) {
+                window.alert(
+                    t("timetable.pasteSemesterMismatch", {
+                        year: friendSource.year,
+                        semester: semesterToString(friendSource.semester),
+                    }),
+                )
+                return
+            }
             const items = ui.clipboard.items.filter(
                 (item) =>
                     item.kind === TimetableItemKind.CUSTOM ||

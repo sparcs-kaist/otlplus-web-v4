@@ -200,6 +200,80 @@ async function setup(page: Page, initialHomeId: number | null = null) {
     return { tables, cloneRequests, itemRequests, getHomeId: () => homeId }
 }
 
+test("Enter releases timetable search focus after submitting a lecture query", async ({
+    page,
+}) => {
+    await setup(page)
+    await page.goto("/timetable")
+    const search = page.getByRole("textbox")
+    await search.fill("알고리즘")
+    await search.dispatchEvent("keydown", { key: "Enter", isComposing: true })
+    await expect(search).toBeFocused()
+
+    await Promise.all([
+        page.waitForRequest((req) => {
+            const url = new URL(req.url())
+            return (
+                url.pathname === "/api/v2/lectures" &&
+                url.searchParams.get("keyword") === "알고리즘"
+            )
+        }),
+        search.press("Enter"),
+    ])
+    await expect(search).not.toBeFocused()
+    await expect(search).toHaveValue("알고리즘")
+})
+
+test("deselecting a lecture reopens the remaining block and saving clears selection", async ({
+    page,
+}) => {
+    await setup(page)
+    await page.goto("/timetable")
+    const block = page.locator(".custom-block-tile")
+    const lecture = page.locator(".lecture-tile").first()
+    const name = page.getByPlaceholder(/Name|일정 이름/)
+    const cards = page.locator("[data-timetable-item-key]")
+    const grid = page.locator(".custom-timetable")
+
+    await block.click()
+    await expect(name).toHaveValue("Study time")
+    await lecture.click({ modifiers: ["ControlOrMeta"] })
+    await expect(cards).toHaveCount(2)
+    await lecture.click({ modifiers: ["ControlOrMeta"] })
+    await expect(name).toHaveValue("Study time")
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+    await expect(cards).toHaveCount(0)
+
+    await name.fill("Revised study")
+    await page.getByRole("button", { name: /^(Save|저장하기)$/ }).click()
+    await expect(block).toContainText("Revised study")
+    await expect(name).toHaveCount(0)
+    await expect(cards).toHaveCount(0)
+    await expect(grid).toHaveAttribute("data-selected-items", "")
+})
+
+test("shortcut help blocks editing and Escape closes only the dialog", async ({
+    page,
+}) => {
+    const { itemRequests } = await setup(page)
+    await page.goto("/timetable")
+    await page.locator(".custom-block-tile").click()
+    const grid = page.locator(".custom-timetable")
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+
+    await page.keyboard.press("ControlOrMeta+/")
+    const dialog = page.getByRole("dialog", { name: /Keyboard shortcuts|키보드 단축키/ })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press("Delete")
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+    await expect(grid).toHaveAttribute("data-selected-items", "custom:7")
+    expect(itemRequests).toHaveLength(0)
+
+    await page.keyboard.press("Escape")
+    await expect(grid).toHaveAttribute("data-selected-items", "")
+})
+
 test("mixed selection deletes whole items and undo remaps recreated blocks", async ({
     page,
 }) => {
@@ -483,10 +557,8 @@ for (const theme of ["light", "dark"] as const) {
         await expect(group).toHaveCount(0)
         await expect(lectures).toHaveCount(2)
         await expect(other).toBeVisible()
-        await expect(cards).toHaveCount(1)
-        await expect(page.locator('[data-timetable-item-key="custom:8"]')).toContainText(
-            "Study room",
-        )
+        await expect(cards).toHaveCount(0)
+        await expect(page.getByPlaceholder(/Name|일정 이름/)).toHaveValue("Team meeting")
         expect(state.tables.get(1)).toHaveLength(2)
         await page.keyboard.press("Control+z")
         await expect(page.locator(".block-title", { hasText: "Study time" })).toHaveCount(

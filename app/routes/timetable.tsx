@@ -13,7 +13,6 @@ import Icon from "@/common/primitives/Icon"
 import Typography from "@/common/primitives/Typography"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
-import KeyboardShortcutModal from "@/features/timetable/components/KeyboardShortcutModal"
 import { useTimetableClone } from "@/features/timetable/hooks/useTimetableClone"
 import { useTimetableEditor } from "@/features/timetable/hooks/useTimetableEditor"
 import { useTimetableKeyboard } from "@/features/timetable/hooks/useTimetableKeyboard"
@@ -30,7 +29,7 @@ import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
-import { timetableItemKey, toTimetableItems } from "@/utils/timetable/timetableItems"
+import { toTimetableItems } from "@/utils/timetable/timetableItems"
 import useIsDevice from "@/utils/useIsDevice"
 import useUserStore from "@/utils/zustand/useUserStore"
 
@@ -230,7 +229,6 @@ export default function Timetable() {
     const setMobileSearchOpen = useTimetableUIStore((s) => s.setMobileSearchOpen)
 
     const flashItemKeys = useTimetableUIStore((s) => s.flashItemKeys)
-    const selectedCustomBlock = useTimetableUIStore((s) => s.selectedCustomBlock)
     const setSelectedCustomBlock = useTimetableUIStore((s) => s.setSelectedCustomBlock)
     const isCustomBlockSectionOpen = useTimetableUIStore(
         (s) => s.isCustomBlockSectionOpen,
@@ -381,29 +379,6 @@ export default function Timetable() {
     )
     const handleItemLeave = useCallback(() => setHoveredItems([]), [setHoveredItems])
 
-    useEffect(() => {
-        if (!isCustomBlockSectionOpen) return
-        const isMultiSelected = selectedItems.length >= 2
-        const isEditingBlockUnselected =
-            selectedCustomBlock !== null &&
-            !selectedItems.some(
-                (item) =>
-                    item.kind === TimetableItemKind.CUSTOM &&
-                    item.data.id === selectedCustomBlock.id,
-            )
-        if (!isMultiSelected && !isEditingBlockUnselected) return
-        setIsCustomBlockSectionOpen(false)
-        setSelectedCustomBlock(null)
-        setTimeFilter(null)
-    }, [
-        isCustomBlockSectionOpen,
-        selectedCustomBlock,
-        selectedItems,
-        setIsCustomBlockSectionOpen,
-        setSelectedCustomBlock,
-        setTimeFilter,
-    ])
-
     const { onItemSelect } = useTimetableKeyboard({
         currentTimetableItems,
         undo,
@@ -429,30 +404,9 @@ export default function Timetable() {
     const handleItemSelect = useCallback(
         (item: TimetableItem, event?: React.MouseEvent) => {
             onItemSelect(item, event)
-            const nextSelectedItems = useTimetableUIStore.getState().selectedItems
-            const isMultipleSelection =
-                event?.ctrlKey || event?.metaKey || event?.shiftKey
-            if (
-                item.kind === TimetableItemKind.CUSTOM &&
-                !isMultipleSelection &&
-                nextSelectedItems.length === 1 &&
-                timetableItemKey(nextSelectedItems[0]!) === timetableItemKey(item)
-            ) {
-                setSelectedCustomBlock(item.data)
-                setTimeFilter(null)
-                setIsCustomBlockSectionOpen(true)
-            } else {
-                setIsCustomBlockSectionOpen(false)
-                setSelectedCustomBlock(null)
-                setTimeFilter(null)
-            }
+            setTimeFilter(null)
         },
-        [
-            onItemSelect,
-            setIsCustomBlockSectionOpen,
-            setSelectedCustomBlock,
-            setTimeFilter,
-        ],
+        [onItemSelect, setTimeFilter],
     )
     const handleLectureSelect = useCallback(
         (lecture: Lecture, event?: React.MouseEvent) =>
@@ -611,7 +565,6 @@ export default function Timetable() {
             ) : (
                 // 태블릿 이상
                 <>
-                    <KeyboardShortcutModal />
                     <SearchAreaWrapper
                         direction={isDesktop ? "column-reverse" : "row"}
                         align="flex-start"

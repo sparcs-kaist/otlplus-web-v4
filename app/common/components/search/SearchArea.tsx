@@ -38,6 +38,7 @@ type TimeProps<ops extends readonly SearchOptions[]> = "time" extends ops[number
 type SearchAreaProps<ops extends readonly SearchOptions[]> = {
     options: ops
     onSearch: (params: SearchParamsType) => void
+    blurOnEnter?: boolean
     SearchIcon?: ReactElement
 } & TimeProps<ops>
 
@@ -50,6 +51,7 @@ const dropInVariants = {
 function SearchArea<const ops extends readonly SearchOptions[]>({
     options,
     onSearch,
+    blurOnEnter = false,
     SearchIcon,
     timeFilter,
     setTimeFilter,
@@ -78,6 +80,7 @@ function SearchArea<const ops extends readonly SearchOptions[]>({
 
         if (event.key === "Enter") {
             handleSubmit(chipsOptions, textValue)
+            if (blurOnEnter) event.currentTarget.blur()
         }
     }
 
@@ -257,6 +260,7 @@ const SearchAreaMemo = memo(SearchArea, (prev, next) => {
     return (
         prev.options === next.options &&
         prev.onSearch === next.onSearch &&
+        prev.blurOnEnter === next.blurOnEnter &&
         prev.SearchIcon === next.SearchIcon &&
         prev.timeFilter === next.timeFilter &&
         prev.setTimeFilter === next.setTimeFilter

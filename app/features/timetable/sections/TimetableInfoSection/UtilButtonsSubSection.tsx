@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useTheme } from "@emotion/react"
 import styled from "@emotion/styled"
-import { Check } from "@mui/icons-material"
 import AddBoxIcon from "@mui/icons-material/AddBox"
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth"
+import Check from "@mui/icons-material/Check"
 import ContentCopyIcon from "@mui/icons-material/ContentCopy"
 import ImageIcon from "@mui/icons-material/Image"
 import * as Sentry from "@sentry/react"
@@ -90,7 +90,7 @@ export default function UtilButtonsSubSection({
     const setIsCustomBlockSectionOpen = useTimetableUIStore(
         (s) => s.setIsCustomBlockSectionOpen,
     )
-    const setSelectedCustomBlock = useTimetableUIStore((s) => s.setSelectedCustomBlock)
+    const setSelectedItems = useTimetableUIStore((s) => s.setSelectedItems)
     const setTimeFilter = useTimetableUIStore((s) => s.setTimeFilter)
 
     const { query } = useAPI("GET", "/semesters")
@@ -234,7 +234,7 @@ export default function UtilButtonsSubSection({
             </ExportButton>
             <ExportButton
                 onClick={() => {
-                    setSelectedCustomBlock(null)
+                    setSelectedItems([])
                     setTimeFilter(null)
                     setIsCustomBlockSectionOpen(true)
                 }}

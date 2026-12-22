@@ -163,6 +163,24 @@ it("requires all PATCH groups and at least one operation", () => {
     }
 })
 
+it("keeps items copied from a read-only friend timetable on editor mount", async () => {
+    const copied = [lecture(7), block]
+    useTimetableUIStore.getState().setClipboard({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+
+    await setup()
+
+    expect(useTimetableUIStore.getState().clipboard).toEqual({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+
+    act(() => useUserStore.getState().setUser({ id: 2, name: "Other" }))
+    expect(useTimetableUIStore.getState().clipboard).toBeNull()
+})
+
 it("uses grouped PATCH fields and remaps custom IDs through undo and redo", async () => {
     const { result, writes } = await setup([lecture(1)])
     await act(async () => {

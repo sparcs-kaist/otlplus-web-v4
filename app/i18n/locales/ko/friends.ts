@@ -74,4 +74,13 @@ export const friends = {
     inviteLogin: "로그인하면 시간표 친구가 맺어집니다.",
     friendAdded: "{{name}}님과 시간표 친구가 되었습니다.",
     viewTimetable: "시간표 보기",
+    shortcutSelectionSection: "시간표 항목 선택",
+    shortcutNavigationSection: "시간표 탐색",
+    shortcutItemMultiple: "항목 다중 선택 / 선택 해제",
+    shortcutItemCopy: "선택된 항목 복사",
+    shortcutItemAll: "시간표의 항목 전체 선택",
+    shortcutSelectFriend: "내 시간표 / 친구 시간표 이동",
+    shortcutSemester: "학기 이동",
+    shortcutClearSelection: "선택 취소",
+    shortcutShowShortcutInfo: "단축키 안내 보기",
 }
