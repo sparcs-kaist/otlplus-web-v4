@@ -149,6 +149,7 @@ describe("sanitizeSentrySpan", () => {
             op: "http.client",
             span_id: "0123456789abcdef",
             start_timestamp: 0,
+            status: "ok",
             trace_id: "0123456789abcdef0123456789abcdef",
         })
 

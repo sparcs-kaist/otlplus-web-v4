@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import styled from "@emotion/styled"
 import KeyboardIcon from "@mui/icons-material/Keyboard"
 import { useTranslation } from "react-i18next"
-import { useLocation } from "react-router-dom"
+import { useLocation } from "react-router"
 
 import Modal from "@/common/components/Modal"
 import { OSEnum } from "@/common/enum/osEnum"

@@ -4,17 +4,16 @@
 
 ### Installation
 
-Install pnpm if you haven't already:
+Use Node.js 26 LTS and the pnpm version in `package.json`.
+Run the following commands from the repository root.
 
 ```bash
-npm install -g pnpm
+npm install --global "$(node --print 'require("./package.json").packageManager')"
+pnpm install --frozen-lockfile
 ```
 
-Install the dependencies:
-
-```bash
-pnpm install
-```
+`pnpm typecheck` uses the TypeScript 7 compiler. The `typescript` alias provides
+the TypeScript 6 API required by typescript-eslint.
 
 ### Development
 

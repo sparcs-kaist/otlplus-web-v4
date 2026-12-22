@@ -16,9 +16,9 @@
         "jsx": "react-jsx",
         "jsxImportSource": "@emotion/react",
         "rootDirs": [".", "./.react-router/types", "./.api/types"],
-        "baseUrl": ".",
         "paths": {
-            "@/*": ["./app/*"]
+            "@/*": ["./app/*"],
+            ".api/*": ["./.api/*"]
         },
         "esModuleInterop": true,
         "verbatimModuleSyntax": true,

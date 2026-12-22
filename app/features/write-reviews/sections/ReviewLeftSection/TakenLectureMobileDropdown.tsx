@@ -75,8 +75,7 @@ const OptionItem = styled(FlexWrapper)<{ selected: boolean }>`
 
 interface TakenLectureMobileDropdownProps {
     lecturesWrap:
-        | getAPIResponseType<"GET", "/users/$userId/lectures">["lecturesWrap"]
-        | undefined
+        getAPIResponseType<"GET", "/users/$userId/lectures">["lecturesWrap"] | undefined
     selectedLecture: WriteReviewsSelectedLectureType | null
     setSelectedLecture: (lecture: WriteReviewsSelectedLectureType | null) => void
     setSelectedLectureIndex?: (index: number[] | null) => void

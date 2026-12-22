@@ -162,18 +162,14 @@ async function setup(page: Page, initialHomeId: number | null = null) {
                 return [{ kind: "custom", data: { ...item.data, ...update } }]
             })
             items.push(
-                ...adds.lectureIds.map(
-                    (id): TimetableItem => ({
-                        kind: "lecture",
-                        data: { ...lecture, id },
-                    }),
-                ),
-                ...adds.customBlocks.map(
-                    (data): TimetableItem => ({
-                        kind: "custom",
-                        data: { ...data, id: nextBlockId++ },
-                    }),
-                ),
+                ...adds.lectureIds.map((id): TimetableItem => ({
+                    kind: "lecture",
+                    data: { ...lecture, id },
+                })),
+                ...adds.customBlocks.map((data): TimetableItem => ({
+                    kind: "custom",
+                    data: { ...data, id: nextBlockId++ },
+                })),
             )
             tables.set(id, items)
             json = {

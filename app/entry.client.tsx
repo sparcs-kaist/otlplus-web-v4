@@ -47,12 +47,23 @@ if (clientEnv.VITE_SENTRY_DSN && clientEnv.VITE_SENTRY_DSN.trim() !== "") {
     Sentry.init({
         dsn: clientEnv.VITE_SENTRY_DSN,
         environment: clientEnv.VITE_DEV_MODE ? "development" : "production",
-        sendDefaultPii: false,
+        dataCollection: {
+            userInfo: false,
+            cookies: false,
+            httpHeaders: false,
+            httpBodies: [],
+            urlQueryParams: false,
+            genAI: { inputs: false, outputs: false },
+            databaseQueryData: false,
+            graphQL: { document: false, variables: false },
+        },
+        // Keep the transaction and span filters on the same payload format.
+        traceLifecycle: "static",
         ignoreErrors: [...IGNORED_SENTRY_ERROR_PATTERNS],
         beforeBreadcrumb: sanitizeSentryBreadcrumb,
         beforeSend: sanitizeSentryEvent,
         beforeSendTransaction: sanitizeSentryTransaction,
-        beforeSendSpan: sanitizeSentrySpan,
+        beforeSendSpan: Sentry.withStaticSpan(sanitizeSentrySpan),
         integrations: isSensitiveLoginCallback
             ? []
             : [Sentry.browserTracingIntegration(), Sentry.browserProfilingIntegration()],

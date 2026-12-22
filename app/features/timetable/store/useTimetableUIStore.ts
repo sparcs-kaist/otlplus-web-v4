@@ -58,9 +58,7 @@ interface TimetableUIState {
     setClipboard: (clipboard: TimetableUIState["clipboard"]) => void
     setTimeFilter: (
         filterOrUpdater:
-            | TimeBlock
-            | null
-            | ((prev: TimeBlock | null) => TimeBlock | null),
+            TimeBlock | null | ((prev: TimeBlock | null) => TimeBlock | null),
     ) => void
     setSearchLectures: (
         lecturesOrUpdater: Lecture[] | ((prev: Lecture[]) => Lecture[]),
@@ -83,9 +81,7 @@ interface TimetableUIState {
     setTimetableCopyMotion: (motion: TimetableUIState["timetableCopyMotion"]) => void
     setSelectedCustomBlock: (
         blockOrUpdater:
-            | CustomBlock
-            | null
-            | ((prev: CustomBlock | null) => CustomBlock | null),
+            CustomBlock | null | ((prev: CustomBlock | null) => CustomBlock | null),
     ) => void
     setIsCustomBlockSectionOpen: (open: boolean) => void
     setCustomBlockDraftTimes: (times: TimeBlock[]) => void

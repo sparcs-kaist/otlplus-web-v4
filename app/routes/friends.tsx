@@ -5,7 +5,7 @@ import GroupIcon from "@mui/icons-material/Group"
 import ShareIcon from "@mui/icons-material/Share"
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router"
 
 import Button from "@/common/components/Button"
 import Modal from "@/common/components/Modal"

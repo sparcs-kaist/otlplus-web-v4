@@ -7,7 +7,7 @@ on:
         types: [created]
 
 env:
-    NODE_VERSION: 22
+    NODE_VERSION: 26
 
 jobs:
     deploy-dev:
@@ -18,7 +18,7 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: dopplerhq/secrets-fetch-action@v1.3.0
+            - uses: dopplerhq/secrets-fetch-action@v2.0.1
               id: doppler
               with:
                   doppler-token: ${{ secrets.DOPPLER_SECRET_DEV }}
@@ -27,7 +27,7 @@ jobs:
             - name: Notify Slack - Deploy Started
               id: slack-start
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
@@ -54,15 +54,13 @@ jobs:
                             - type: mrkdwn
                               text: "<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Workflow>"
 
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 10.33.0
+              uses: pnpm/action-setup@v6
 
             - name: Setup Node
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: pnpm
@@ -71,7 +69,7 @@ jobs:
               run: pnpm install --frozen-lockfile
 
             - name: Install Doppler CLI
-              uses: dopplerhq/cli-action@v3
+              uses: dopplerhq/cli-action@v4
 
             - name: Build
               run: doppler run -- pnpm build
@@ -80,7 +78,7 @@ jobs:
                   SENTRY_PROJECT: otl-front-v4-dev
 
             - name: Configure AWS credentials
-              uses: aws-actions/configure-aws-credentials@v4
+              uses: aws-actions/configure-aws-credentials@v6
               with:
                   aws-access-key-id: ${{ steps.doppler.outputs.AWS_ACCESS_KEY_ID }}
                   aws-secret-access-key: ${{ steps.doppler.outputs.AWS_SECRET_ACCESS_KEY }}
@@ -100,13 +98,13 @@ jobs:
             - name: Notify Slack - Deploy Success
               if: success()
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
                   payload: |
                       channel: ${{ steps.doppler.outputs.SLACK_CHANNEL_ID }}
-                      thread_ts: "${{ fromJson(steps.slack-start.outputs.response).ts }}"
+                      thread_ts: "${{ steps.slack-start.outputs.ts }}"
                       text: "✅ *OTL+ Dev 배포 완료*"
                       blocks:
                         - type: section
@@ -127,13 +125,13 @@ jobs:
             - name: Notify Slack - Deploy Failed
               if: failure()
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
                   payload: |
                       channel: ${{ steps.doppler.outputs.SLACK_CHANNEL_ID }}
-                      thread_ts: "${{ fromJson(steps.slack-start.outputs.response).ts }}"
+                      thread_ts: "${{ steps.slack-start.outputs.ts }}"
                       text: "❌ *OTL+ Dev 배포 실패*"
                       blocks:
                         - type: section
@@ -159,21 +157,19 @@ jobs:
             contents: write
             id-token: write
         steps:
-            - uses: dopplerhq/secrets-fetch-action@v1.3.0
+            - uses: dopplerhq/secrets-fetch-action@v2.0.1
               id: doppler
               with:
                   doppler-token: ${{ secrets.DOPPLER_SECRET_PROD }}
                   inject-env-vars: true
 
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Setup pnpm
-              uses: pnpm/action-setup@v4
-              with:
-                  version: 10.33.0
+              uses: pnpm/action-setup@v6
 
             - name: Setup Node
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: ${{ env.NODE_VERSION }}
                   cache: pnpm
@@ -182,7 +178,7 @@ jobs:
               run: pnpm install --frozen-lockfile
 
             - name: Install Doppler CLI
-              uses: dopplerhq/cli-action@v3
+              uses: dopplerhq/cli-action@v4
 
             - name: Build
               run: doppler run -- pnpm build
@@ -191,7 +187,7 @@ jobs:
                   SENTRY_PROJECT: otl-front-v4-prod
 
             - name: Configure AWS credentials
-              uses: aws-actions/configure-aws-credentials@v4
+              uses: aws-actions/configure-aws-credentials@v6
               with:
                   aws-access-key-id: ${{ steps.doppler.outputs.AWS_ACCESS_KEY_ID }}
                   aws-secret-access-key: ${{ steps.doppler.outputs.AWS_SECRET_ACCESS_KEY }}
@@ -203,18 +199,10 @@ jobs:
                   aws s3 sync build/client/ s3://${{ steps.doppler.outputs.S3_BUCKET_ARCHIVE }}/v4/${{ github.event.release.tag_name }}/ --delete
                   echo "✅ Uploaded versioned backup: s3://${{ steps.doppler.outputs.S3_BUCKET_ARCHIVE }}/v4/${{ github.event.release.tag_name }}/"
 
-            - name: Create build archive
-              run: |
-                  cd build/client
-                  tar -czf ../../build-${{ github.event.release.tag_name }}.tar.gz .
-                  cd ../..
-
-            - name: Upload release asset
-              uses: actions/upload-release-asset@v1
+            - name: Create and upload release asset
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-              with:
-                  upload_url: ${{ github.event.release.upload_url }}
-                  asset_path: ./build-${{ github.event.release.tag_name }}.tar.gz
-                  asset_name: build-${{ github.event.release.tag_name }}.tar.gz
-                  asset_content_type: application/gzip
+                  GH_TOKEN: ${{ github.token }}
+                  RELEASE_TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  tar -czf "build-$RELEASE_TAG.tar.gz" -C build/client .
+                  gh release upload "$RELEASE_TAG" "build-$RELEASE_TAG.tar.gz"
