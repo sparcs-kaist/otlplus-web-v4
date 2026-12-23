@@ -29,12 +29,12 @@ test.describe("Timetable Page", () => {
 })
 
 test.describe("Timetable Responsive", () => {
-    test("uses the search toggle below 1280px", async ({ page }) => {
+    test("uses the search toggle below 1024px", async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 667 })
         await page.goto("/timetable")
         await page.locator(".custom-timetable").waitFor()
         const searchToggle = page.getByText("과목 검색하기", { exact: true })
-        for (const width of [375, 720, 768, 960, 1024, 1194, 1279]) {
+        for (const width of [375, 720, 768, 960, 1023]) {
             await page.setViewportSize({ width, height: 667 })
             await expect(searchToggle).toBeVisible()
             await expect(page.getByRole("textbox")).toHaveCount(0)
@@ -45,9 +45,38 @@ test.describe("Timetable Responsive", () => {
         await expect(page.getByRole("textbox")).toBeVisible()
     })
 
-    test("switches between four columns and the search toggle on rotation", async ({
+    test("stacks lecture panels beside the timetable from 1024px to 1279px", async ({
         page,
     }) => {
+        await page.goto("/timetable")
+        const details = page.getByText("OTL PLUS", { exact: true })
+        const search = page.getByRole("textbox")
+        const copy = page.getByRole("button", { name: /이미지로 복사하기|Copy as Image/ })
+        const grid = page.locator(".custom-timetable")
+        const credits = page.getByText("AU", { exact: true })
+
+        for (const width of [1024, 1194, 1279]) {
+            await page.setViewportSize({ width, height: 768 })
+            await expect(page.getByAltText("Campus Map")).toHaveCount(0)
+            await expect(page.getByText("과목 검색하기", { exact: true })).toHaveCount(0)
+            for (const panel of [details, search, copy, grid, credits]) {
+                await expect(panel).toBeInViewport({ ratio: 0.99 })
+            }
+            const gridBox = (await grid.boundingBox())!
+            const searchBox = (await search.boundingBox())!
+            expect((await details.boundingBox())!.y).toBeLessThan(searchBox.y)
+            expect((await copy.boundingBox())!.y).toBeGreaterThan(
+                searchBox.y + searchBox.height,
+            )
+            expect(searchBox.x + searchBox.width).toBeLessThan(gridBox.x)
+            expect(gridBox.width).toBeGreaterThan(width / 2)
+            expect((await credits.boundingBox())!.y).toBeGreaterThan(
+                gridBox.y + gridBox.height,
+            )
+        }
+    })
+
+    test("switches to one or two columns on rotation", async ({ page }) => {
         await page.goto("/timetable")
         const map = page.getByAltText("Campus Map")
         const toggle = page.getByText("과목 검색하기", { exact: true })
@@ -62,9 +91,14 @@ test.describe("Timetable Responsive", () => {
             await expect(search).toBeVisible()
             await expect(toggle).toHaveCount(0)
             await page.setViewportSize({ width: height, height: width })
-            await expect(toggle).toBeVisible()
             await expect(map).toHaveCount(0)
-            await expect(search).toHaveCount(0)
+            if (height < 1024) {
+                await expect(toggle).toBeVisible()
+                await expect(search).toHaveCount(0)
+            } else {
+                await expect(toggle).toHaveCount(0)
+                await expect(search).toBeVisible()
+            }
         }
     })
 

@@ -8,5 +8,9 @@ export const breakpoints: Record<DeviceType, number> = {
     wide: Infinity,
 }
 
-// 과목 목록과 상세를 나란히 표시할 수 있는 최소 폭을 모의시간표 페이지에서만 별도로 적용한다.
-export const compactTimetableQuery = "(width < 1280px)"
+// 모의시간표는 공통 기기 구분과 별도로 1열, 2열, 4열 레이아웃을 사용한다.
+const twoColumnMinWidth = 1024
+const fourColumnMinWidth = 1280
+export const singleColumnTimetableQuery = `(width < ${twoColumnMinWidth}px)`
+export const twoColumnTimetableQuery = `(${twoColumnMinWidth}px <= width < ${fourColumnMinWidth}px)`
+export const compactTimetableQuery = `(width < ${fourColumnMinWidth}px)`
