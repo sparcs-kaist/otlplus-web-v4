@@ -28,7 +28,11 @@ import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUISt
 import isInvalidTimetableError from "@/features/timetable/utils/isInvalidTimetableError"
 import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
-import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
+import {
+    compactTimetableQuery,
+    singleColumnTimetableQuery,
+    twoColumnTimetableQuery,
+} from "@/styles/themes/_base/variables/breakpoints"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
 import { toTimetableItems } from "@/utils/timetable/timetableItems"
@@ -64,9 +68,24 @@ const SearchAreaWrapper = styled(FlexWrapper)`
         padding: 0;
         border-radius: 0;
         box-shadow: none;
+    }
+
+    @media ${twoColumnTimetableQuery} {
+        flex: 0 0 32%;
+        min-width: 320px;
+    }
+
+    @media ${singleColumnTimetableQuery} {
         flex: 1 1 0;
         min-height: 0;
         height: 100%;
+    }
+`
+
+const TimetableColumn = styled(FlexWrapper)`
+    @media ${twoColumnTimetableQuery} {
+        flex: 1;
+        min-width: 0;
     }
 `
 
@@ -98,29 +117,44 @@ const Block = styled(FlexWrapper)`
     }
 `
 
-const LectureInfoArea = styled.div`
-    width: 330px;
+const SearchPanel = styled.div`
     height: 100%;
     display: flex;
-`
-
-const LectureListArea = styled.div`
-    width: 270px;
-    height: 100%;
-    display: flex;
-
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-        display: none;
-    }
+    overflow: auto;
 
     @media ${compactTimetableQuery} {
-        width: 100%;
         background-color: ${({ theme }) => theme.colors.Background.Section.default};
         padding: 16px;
         border-radius: 12px;
         box-shadow: ${({ theme }) => theme.elevation.surface};
     }
+`
+
+const LectureInfoArea = styled(SearchPanel)`
+    width: 330px;
+
+    @media ${twoColumnTimetableQuery} {
+        width: 100%;
+    }
+`
+
+const LectureListArea = styled(SearchPanel)`
+    width: 270px;
+
+    @media ${compactTimetableQuery} {
+        width: 100%;
+    }
+
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+`
+
+const UtilButtonsArea = styled(SearchPanel)`
+    width: 100%;
+    flex: 0 0 100px;
+    align-items: center;
 `
 
 const TimetableArea = styled(FlexWrapper)`
@@ -137,6 +171,10 @@ const TimetableArea = styled(FlexWrapper)`
 `
 
 const TimetableInfoArea = styled.div`
+    @media ${twoColumnTimetableQuery} {
+        flex: 0 0 100px;
+    }
+
     @media ${compactTimetableQuery} {
         background-color: ${({ theme }) => theme.colors.Background.Section.default};
         padding: 8px;
@@ -157,7 +195,8 @@ export default function Timetable() {
     const { status } = useUserStore()
     const theme = useTheme()
 
-    const isCompact = useMediaQuery(compactTimetableQuery)
+    const isSingleColumn = useMediaQuery(singleColumnTimetableQuery)
+    const isTwoColumn = useMediaQuery(twoColumnTimetableQuery)
 
     useEffect(() => {
         trackEvent("Page View", { page: "Timetable" })
@@ -259,7 +298,7 @@ export default function Timetable() {
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (
-                !isCompact &&
+                !isSingleColumn &&
                 searchAreaRef.current &&
                 !searchAreaRef.current.contains(event.target as Node) &&
                 timetableAreaRef.current &&
@@ -273,7 +312,7 @@ export default function Timetable() {
         }
         document.addEventListener("mousedown", handleClickOutside)
         return () => document.removeEventListener("mousedown", handleClickOutside)
-    }, [isCompact])
+    }, [isSingleColumn])
 
     useEffect(() => {
         setSelectedItems([])
@@ -294,10 +333,10 @@ export default function Timetable() {
     }, [currentTimetableId])
 
     useEffect(() => {
-        if (timeFilter !== null && isCompact && !isCustomBlockSectionOpen) {
+        if (timeFilter !== null && isSingleColumn && !isCustomBlockSectionOpen) {
             setMobileSearchOpen(true)
         }
-    }, [isCustomBlockSectionOpen, isCompact, setMobileSearchOpen, timeFilter])
+    }, [isCustomBlockSectionOpen, isSingleColumn, setMobileSearchOpen, timeFilter])
 
     const {
         addLectures,
@@ -378,14 +417,14 @@ export default function Timetable() {
 
     return (
         <TimetableWrapper
-            direction={isCompact ? "column" : "row"}
+            direction={isSingleColumn ? "column" : "row"}
             align="stretch"
             justify="center"
-            gap={isCompact ? 8 : 12}
+            gap={isSingleColumn ? 8 : 12}
             flex="1 0 0"
         >
-            {isCompact ? (
-                // 좁은 화면
+            {isSingleColumn ? (
+                // 1열 화면
                 <>
                     {/* 상단: TimetableArea */}
                     <ContentsAreaWrapper
@@ -522,25 +561,35 @@ export default function Timetable() {
                     )}
                 </>
             ) : (
-                // 4열 화면
+                // 2열 및 4열 화면
                 <>
                     <SearchAreaWrapper
-                        direction="row"
+                        direction={isTwoColumn ? "column-reverse" : "row"}
                         align="flex-start"
                         gap={12}
                         ref={searchAreaRef}
                     >
+                        {isTwoColumn && (
+                            <UtilButtonsArea>
+                                <UtilButtonsSubSection
+                                    timetableName={currentTimetableName}
+                                    timetableItems={currentTimetableItems}
+                                    year={year}
+                                    semester={semesterEnum}
+                                />
+                            </UtilButtonsArea>
+                        )}
                         {/*과목 목록 영역*/}
-                        <LectureListArea style={{ overflow: "auto" }}>
+                        <LectureListArea>
                             <LectureListSection
                                 timetableItems={currentTimetableItems}
                                 addLectures={addLectures}
                                 onLectureSelect={handleLectureSelect}
                             />
                         </LectureListArea>
-                        <StyledDivider direction="column" />
+                        {!isTwoColumn && <StyledDivider direction="column" />}
                         {/*과목 정보 영역*/}
-                        <LectureInfoArea style={{ overflow: "auto" }}>
+                        <LectureInfoArea>
                             {isCustomBlockSectionOpen ? (
                                 <CustomBlockSection {...customBlockEditorProps} />
                             ) : (
@@ -552,11 +601,12 @@ export default function Timetable() {
                             )}
                         </LectureInfoArea>
                     </SearchAreaWrapper>
-                    <FlexWrapper direction="column" gap={0}>
+                    <TimetableColumn direction="column" gap={0}>
                         <ContentsAreaWrapper
                             ref={timetableAreaRef}
                             direction="column"
                             gap={0}
+                            align="stretch"
                             style={{ overflowX: "hidden" }}
                             flex="1 1 auto"
                         >
@@ -568,15 +618,15 @@ export default function Timetable() {
                                 homeTimetableId={homeTimetableId}
                             />
                             <Block
-                                direction="row"
-                                gap={16}
+                                direction={isTwoColumn ? "column" : "row"}
+                                gap={isTwoColumn ? 12 : 16}
                                 align="stretch"
                                 justify="flex-start"
                                 flex="1 0 0"
                             >
-                                <TimetableArea direction="column" gap={0}>
+                                <TimetableArea direction="column" gap={0} align="stretch">
                                     <CustomTimeTableGrid
-                                        cellWidth="125px"
+                                        cellWidth={isTwoColumn ? undefined : "125px"}
                                         timetableItems={currentTimetableItems}
                                         needItemDeletable={canDeleteItem}
                                         onItemSelect={handleItemSelect}
@@ -594,16 +644,17 @@ export default function Timetable() {
                                         setTimeFilter={setGridTimeFilter}
                                     />
                                 </TimetableArea>
-                                <StyledDivider direction="column" />
+                                {!isTwoColumn && <StyledDivider direction="column" />}
                                 {/*시간표 정보 영역*/}
                                 <TimetableInfoArea>
                                     <TimetableInfoSection
+                                        compact={isTwoColumn}
                                         timetableItems={currentTimetableItems}
                                     />
                                 </TimetableInfoArea>
                             </Block>
                         </ContentsAreaWrapper>
-                    </FlexWrapper>
+                    </TimetableColumn>
                 </>
             )}
         </TimetableWrapper>

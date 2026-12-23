@@ -22,7 +22,7 @@ import {
 } from "@/features/timetable/store/useTimetableUIStore"
 import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
-import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
+import { singleColumnTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import type { getAPIResponseType } from "@/utils/api/getAPIType"
 import { useAPI } from "@/utils/api/useAPI"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
@@ -60,7 +60,7 @@ const CourseFadeOverlayWrapper = styled(FlexWrapper)`
     }
 
     /* 상단/하단 페이드 오버레이: 자식 배경에 가려지지 않도록 컨테이너 위에 표시 */
-    @media ${compactTimetableQuery} {
+    @media ${singleColumnTimetableQuery} {
         &::before,
         &::after {
             width: 100%;
@@ -101,7 +101,7 @@ const CourseBlockWrapper = styled(FlexWrapper)`
     height: 100%;
     flex-grow: 1;
 
-    @media ${compactTimetableQuery} {
+    @media ${singleColumnTimetableQuery} {
         padding-right: 4px;
     }
 `

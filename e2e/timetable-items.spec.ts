@@ -696,14 +696,14 @@ for (const viewport of [
         )
         await page.goto("/timetable")
         const lectureTile = page.locator(".lecture-tile").first()
-        if (viewport.name === "desktop") {
+        if (viewport.name !== "mobile") {
             await lectureTile.hover()
             await expect(
                 page.getByRole("button", { name: "Alex", exact: true }),
             ).toBeVisible()
         }
         await lectureTile.click()
-        const detail = viewport.name === "desktop" ? page : page.getByRole("dialog")
+        const detail = viewport.name === "mobile" ? page.getByRole("dialog") : page
         await expect(detail.getByText("CS300 (A)", { exact: true })).toBeVisible()
         const courseInfo = detail.getByText("Major Required", { exact: true })
         const classmate = detail.getByRole("button", { name: "Alex", exact: true })

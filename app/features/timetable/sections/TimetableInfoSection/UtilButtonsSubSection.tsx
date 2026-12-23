@@ -19,6 +19,7 @@ import {
     downloadTimetableCalendar,
     downloadTimetableImage,
 } from "@/features/timetable/sections/TimetableInfoSection/util/shareFunctions"
+import { twoColumnTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import { useAPI } from "@/utils/api/useAPI"
 import logger from "@/utils/logger"
 import { getTimetableItemTimes } from "@/utils/timetable/timetableItems"
@@ -28,6 +29,12 @@ import { useTimetableUIStore } from "../../store/useTimetableUIStore"
 
 const UtilButtonsWrapper = styled(FlexWrapper)`
     width: 100%;
+
+    @media ${twoColumnTimetableQuery} {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: space-between;
+    }
 `
 
 const ExportButton = styled.button<{ disabled?: boolean }>`
