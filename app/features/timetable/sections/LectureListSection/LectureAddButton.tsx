@@ -53,7 +53,7 @@ export default function LectureAddButton({
                 iconSize={size}
                 onClick={onClick}
             >
-                <Icon size={size} color={color}>
+                <Icon size={size} color={color} style={{ cursor: "inherit" }}>
                     <AddIcon />
                 </Icon>
             </Button>
