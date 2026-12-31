@@ -7,6 +7,14 @@ import type { TimetableItem, TimetableItems } from "@/common/schemas/timetableIt
 export const extractLectures = (items: readonly TimetableItem[]): Lecture[] =>
     items.flatMap((item) => (item.kind === TimetableItemKind.LECTURE ? [item.data] : []))
 
+export const isLectureInTimetable = (
+    items: readonly TimetableItem[],
+    lectureId: number,
+) =>
+    items.some(
+        (item) => item.kind === TimetableItemKind.LECTURE && item.data.id === lectureId,
+    )
+
 export const extractCustomBlocks = (items: readonly TimetableItem[]): CustomBlock[] =>
     items.flatMap((item) => (item.kind === TimetableItemKind.CUSTOM ? [item.data] : []))
 

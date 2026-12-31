@@ -27,7 +27,10 @@ import type { getAPIResponseType } from "@/utils/api/getAPIType"
 import { useAPI } from "@/utils/api/useAPI"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
 import checkEmpty from "@/utils/search/checkEmpty"
-import { timetableItemsOverlap } from "@/utils/timetable/timetableItems"
+import {
+    isLectureInTimetable,
+    timetableItemsOverlap,
+} from "@/utils/timetable/timetableItems"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureListBlock from "./LectureListBlock"
@@ -399,10 +402,11 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
     }
 
     const handleAddToTimetable = (lecture: Lecture) => {
-        if (status === "success" && currentTimetableId == null) {
+        if (status !== "idle" && currentTimetableId == null) {
             alert(t("timetable.myTimeTableLectureAddWarning"))
             return
         }
+        if (isLectureInTimetable(timetableItems, lecture.id)) return
         if (
             timetableItems.some((item) =>
                 timetableItemsOverlap(item, {

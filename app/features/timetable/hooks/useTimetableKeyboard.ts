@@ -340,9 +340,13 @@ export function useTimetableKeyboard({
                         }
                     })
                 }
-            } else if (editable) {
+            } else {
                 const lecture = searchLectures[index]
                 if (!lecture) return
+                if (!editable) {
+                    if (!event.repeat) alert(t("timetable.myTimeTableLectureAddWarning"))
+                    return
+                }
                 const item: TimetableItem = {
                     kind: TimetableItemKind.LECTURE,
                     data: lecture,
