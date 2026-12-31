@@ -541,7 +541,12 @@ export default function FriendsPage() {
         />
     ) : activeLecture ? (
         <LectureDetailSection
-            readOnlySelection={{ lecture: activeLecture, year, semester }}
+            readOnlySelection={{
+                lecture: activeLecture,
+                year,
+                semester,
+                isHover: !selectedLecture,
+            }}
         />
     ) : (
         <FlexWrapper

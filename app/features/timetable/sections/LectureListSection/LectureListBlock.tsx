@@ -13,7 +13,10 @@ import Typography from "@/common/primitives/Typography"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import isLectureAddDisabled from "@/features/timetable/utils/isLectureAddDisabled"
-import { timetableItemsOverlap } from "@/utils/timetable/timetableItems"
+import {
+    isLectureInTimetable,
+    timetableItemsOverlap,
+} from "@/utils/timetable/timetableItems"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureAddButton from "./LectureAddButton"
@@ -169,16 +172,19 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                         data: lecture,
                     }),
                 )
-                // 학사 시간표에서는 버튼을 눌렀을 때 안내 alert를 띄우기 위해 활성화해 둔다.
-                const isAcademicTimetable =
-                    status === "success" && currentTimetableId === null
-                const addDisabled =
-                    !isAcademicTimetable &&
-                    isLectureAddDisabled({
+                
+                const isAcademicTimetable = 
+                      status === "success" && currentTimetableId === null
+
+                const addDisabled = 
+                      !isAcademicTimetable && 
+                      (isLectureInTimetable(timetableItems, lecture.id) || 
+                       isLectureAddDisabled({
                         status,
                         currentTimetableId,
                         hasOverlap,
-                    })
+                      }))
+
                 return (
                     <React.Fragment key={lecture.id}>
                         <LectureItemWrapper

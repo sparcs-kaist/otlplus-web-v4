@@ -111,6 +111,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    vi.useRealTimers()
     useTimetableUIStore.setState(useTimetableUIStore.getInitialState())
     useUserStore.setState(useUserStore.getInitialState())
 })
@@ -321,7 +322,49 @@ describe("timetable lecture friend overlaps", () => {
         },
     )
 
+    it("requests only the last hovered lecture after one second", () => {
+        vi.useFakeTimers()
+        renderSelection([], [lecture])
+        act(() => vi.advanceTimersByTime(800))
+        act(() =>
+            useTimetableUIStore.setState({
+                hoveredItems: [{ kind: "lecture", data: otherLecture }],
+            }),
+        )
+        act(() => vi.advanceTimersByTime(999))
+        expect(overlapCalls()).toHaveLength(0)
+        expect(screen.getByText("friends.loadingOverlaps")).toBeInTheDocument()
+        act(() => vi.advanceTimersByTime(1))
+        expect(overlapCalls().map(([, path]) => path)).toEqual([
+            "/friends/lectures/202/overlaps",
+        ])
+    })
+
+    it("also delays hover requests in a friend's timetable", () => {
+        vi.useFakeTimers()
+        renderDetail({
+            readOnlySelection: { lecture, year: 2026, semester: 1, isHover: true },
+        })
+        act(() => vi.advanceTimersByTime(999))
+        expect(overlapCalls()).toHaveLength(0)
+        act(() => vi.advanceTimersByTime(1))
+        expect(screen.getByText("Same section 101")).toBeInTheDocument()
+    })
+
+    it("cancels a brief hover and skips the delay on selection", () => {
+        vi.useFakeTimers()
+        renderSelection([], [lecture])
+        act(() => useTimetableUIStore.setState({ hoveredItems: [] }))
+        act(() => vi.advanceTimersByTime(1000))
+        expect(overlapCalls()).toHaveLength(0)
+        const item: TimetableItem = { kind: "lecture", data: otherLecture }
+        act(() => useTimetableUIStore.setState({ hoveredItems: [item] }))
+        act(() => useTimetableUIStore.setState({ selectedItems: [item] }))
+        expect(screen.getByText("Same section 202")).toBeInTheDocument()
+    })
+
     it("keeps overlaps between information and reviews when switching to a hovered lecture", () => {
+        vi.useFakeTimers()
         renderDetail()
         act(() =>
             useTimetableUIStore.setState({
@@ -340,6 +383,9 @@ describe("timetable lecture friend overlaps", () => {
                 hoveredItems: [{ kind: "lecture", data: lecture }],
             }),
         )
+        expect(overlapCalls()).toHaveLength(0)
+        expect(screen.queryByText("Same section 202")).not.toBeInTheDocument()
+        act(() => vi.advanceTimersByTime(1000))
         expect(overlapCalls().at(-1)?.[1]).toBe("/friends/lectures/101/overlaps")
         expect(screen.getByText("Same section 101")).toBeInTheDocument()
         expect(screen.queryByText("Same section 202")).not.toBeInTheDocument()

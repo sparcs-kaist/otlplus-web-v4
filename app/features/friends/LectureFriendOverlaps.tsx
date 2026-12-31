@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react"
+
 import styled from "@emotion/styled"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -99,7 +101,25 @@ function FriendGroup({ title, friends }: { title: string; friends: ClassifiedFri
     )
 }
 
-export default function LectureFriendOverlaps({ lectureId }: { lectureId: number }) {
+export default function LectureFriendOverlaps({
+    lectureId,
+    delayMs = 0,
+}: {
+    lectureId: number
+    delayMs?: number
+}) {
+    const [ready, setReady] = useState(false)
+    useEffect(() => {
+        if (!delayMs) return
+        const timer = setTimeout(() => setReady(true), delayMs)
+        return () => clearTimeout(timer)
+    }, [delayMs])
+
+    if (delayMs && !ready) return <LectureFriendOverlapsLoading />
+    return <LectureFriendGroups lectureId={lectureId} />
+}
+
+function LectureFriendGroups({ lectureId }: { lectureId: number }) {
     const { t } = useTranslation()
     const { query } = useAPI("GET", `/friends/lectures/${lectureId}/overlaps`, {})
 

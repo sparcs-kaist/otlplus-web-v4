@@ -17,6 +17,9 @@ import { media } from "@/styles/themes/media"
 import { formatMinuteToString } from "@/utils/timetable/formatTimeblockToString"
 import { timetableItemKey } from "@/utils/timetable/timetableItems"
 
+// The first time row starts at 08:00, just below the weekday header.
+const gridRow = (minute: number) => minute - 8 * 60 + 2
+
 const DAYS = [
     "monday",
     "tuesday",
@@ -53,6 +56,7 @@ const HoverTileWrapper = styled(FlexWrapper)`
     display: none;
     grid-column: var(--hover-day);
     grid-row: var(--hover-start) / var(--hover-end);
+    min-height: 1px;
     pointer-events: none;
 
     [data-is-dragging="true"] &,
@@ -143,6 +147,7 @@ const TileWrapper = styled(FlexWrapper)<{
     grid-row: ${({ rowStart, rowEnd }) =>
         rowStart === undefined ? "auto" : `${rowStart} / ${rowEnd}`};
     overflow: hidden;
+    min-height: 1px;
     pointer-events: none;
     position: relative;
 
@@ -204,6 +209,21 @@ const TileInner = styled(SelectableTileBase)<{
                 }
             }
         `}
+
+    &[data-short-slot] {
+        .tile-info {
+            display: none;
+        }
+
+        .tile-title {
+            font-size: ${({ theme }) => theme.fonts.Smaller.fontSize}px;
+            line-height: 1;
+            white-space: nowrap;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
 
     &[data-friend-overlap] .lecture-content {
         min-width: 0;
@@ -428,21 +448,23 @@ function TimetableTile({
     const day = DAYS[time.day]
     const timeLabel = `${t(`common.days.${day}`)} ${formatMinuteToString(time.begin)}–${formatMinuteToString(time.end)}`
     const colorIndex = isLecture ? item.data.courseId : item.data.id
+    const shortSlot = !overflow && time.end - time.begin < 30
+    const title = isLecture ? item.data.name : item.data.block_name
 
     return (
         <TileWrapper
             direction="column"
             gap={0}
-            padding="1px 0px"
+            padding={shortSlot ? "0" : "1px 0px"}
             justify="stretch"
             align="stretch"
             col={Math.min(time.day, displayedDayCount - 1) + 1}
-            rowStart={overflow ? undefined : time.begin / 30 - 14}
-            rowEnd={overflow ? undefined : time.end / 30 - 14}
+            rowStart={overflow ? undefined : gridRow(time.begin)}
+            rowEnd={overflow ? undefined : gridRow(time.end)}
             itemKey={itemKey}
             data-class-time={time.day * 24 * 60 + time.begin}
             data-custom-block-id={isLecture ? undefined : item.data.id}
-            title={isLecture ? undefined : `${item.data.block_name} · ${timeLabel}`}
+            title={!isLecture || shortSlot ? `${title} · ${timeLabel}` : undefined}
             onPointerDown={onSelect ? handlePointerDown : undefined}
             onPointerEnter={onHover ? handlePointerEnter : undefined}
             onPointerLeave={onLeave ? handlePointerLeave : undefined}
@@ -455,7 +477,8 @@ function TimetableTile({
                 flex="1 1 auto"
                 align="stretch"
                 justify="stretch"
-                padding="2px"
+                padding={shortSlot ? "0 2px" : "2px"}
+                data-short-slot={shortSlot || undefined}
                 colorIndex={colorIndex}
                 lectureId={isLecture ? item.data.id : undefined}
                 className={`${TIMETABLE_TILE_CLASSNAME} ${
@@ -487,7 +510,7 @@ function TimetableTile({
                     justify="center"
                     flex="1 1 auto"
                     gap={0}
-                    padding="4px"
+                    padding={shortSlot ? "0 4px" : "4px"}
                 >
                     <FlexWrapper
                         direction="column"
@@ -533,7 +556,8 @@ const OverlapTileWrapper = styled(FlexWrapper)<{
     end: number
 }>`
     grid-column: ${({ day }) => day + 1};
-    grid-row: ${({ begin, end }) => `${begin + 2} / ${end + 2}`};
+    grid-row: ${({ begin, end }) => `${gridRow(begin)} / ${gridRow(end)}`};
+    min-height: 1px;
     pointer-events: none;
     backdrop-filter: grayscale(100%);
 `
@@ -551,6 +575,7 @@ interface OverlapTileProps {
 function OverlapTile({ day, begin, end }: OverlapTileProps) {
     return (
         <OverlapTileWrapper
+            className="overlap-tile"
             direction="column"
             gap={0}
             day={day}

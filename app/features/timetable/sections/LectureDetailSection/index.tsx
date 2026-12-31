@@ -33,7 +33,11 @@ import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
 import { useAPI } from "@/utils/api/useAPI"
 import getSyllabusUrl from "@/utils/timetable/getSyllabusUrl"
-import { timetableItemKey, timetableItemsOverlap } from "@/utils/timetable/timetableItems"
+import {
+    isLectureInTimetable,
+    timetableItemKey,
+    timetableItemsOverlap,
+} from "@/utils/timetable/timetableItems"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureInfoSubsection from "./LectureInfoSubsection"
@@ -95,7 +99,12 @@ const MultipleSelectLectureBlock = styled(FlexWrapper)`
 `
 
 interface LectureDetailSectionProps {
-    readOnlySelection?: { lecture: Lecture | null; year: number; semester: number }
+    readOnlySelection?: {
+        lecture: Lecture | null
+        year: number
+        semester: number
+        isHover?: boolean
+    }
     addLectures?: (lectures: Lecture[]) => void
     removeLectures?: (lectureId: number) => void
     onMobileModalClose?: () => void
@@ -134,6 +143,9 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
           : selectedItems.length === 0 && hoveredItem?.kind === TimetableItemKind.LECTURE
             ? hoveredItem.data
             : null
+    const isHover = readOnlySelection
+        ? !!readOnlySelection.isHover
+        : selectedItems.length === 0
     const hoveredCustomBlock =
         !readOnlySelection &&
         selectedItems.length === 0 &&
@@ -409,7 +421,11 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                             {status === "loading" && !readOnlySelection ? (
                                 <LectureFriendOverlapsLoading />
                             ) : (
-                                <LectureFriendOverlaps lectureId={selectedLecture.id} />
+                                <LectureFriendOverlaps
+                                    key={selectedLecture.id}
+                                    lectureId={selectedLecture.id}
+                                    delayMs={isHover ? 1000 : 0}
+                                />
                             )}
                             <StyledDivider />
                         </>
@@ -454,10 +470,9 @@ const LectureDetailSection: React.FC<LectureDetailSectionProps> = ({
                             )}
 
                             {(currentTimetableId != null || status === "idle") &&
-                                (!timetableItems.some(
-                                    (item) =>
-                                        item.kind === TimetableItemKind.LECTURE &&
-                                        item.data.id === selectedLecture.id,
+                                (!isLectureInTimetable(
+                                    timetableItems,
+                                    selectedLecture.id,
                                 ) ? (
                                     <Button
                                         type="selected"
