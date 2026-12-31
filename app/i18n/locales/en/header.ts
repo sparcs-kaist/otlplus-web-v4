@@ -6,6 +6,7 @@ export const header = {
     friends: "Friends",
     syllabus: "Syllabus",
     changeTheme: "Change theme",
+    keyboardShortcuts: "Keyboard shortcuts",
     openMenu: "Open menu",
     navigationMenu: "Main menu",
 }

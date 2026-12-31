@@ -1,0 +1,12 @@
+allowBuilds:
+  canvas: true
+minimumReleaseAgeExclude:
+  - '@vitejs/plugin-react@6.4.0'
+  - axios@1.23.0
+  - zustand@5.1.1
+
+# Remove once fs-routes supports a patched minimatch release.
+overrides:
+  '@react-router/fs-routes@8.5.5>minimatch': ^11.0.21
+patchedDependencies:
+  '@react-router/fs-routes@8.5.5': patches/@react-router__fs-routes@8.5.5.patch

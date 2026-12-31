@@ -127,6 +127,7 @@ function LectureSearchSubSection({
         <>
             <SearchSubSection direction="row" justify="stretch" gap={0}>
                 <SearchArea
+                    blurOnEnter
                     options={["type", "department", "level", "term", "time"]}
                     timeFilter={timeFilter}
                     setTimeFilter={setTimeFilter}

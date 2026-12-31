@@ -1,3 +1,4 @@
+import { useTheme } from "@emotion/react"
 import styled from "@emotion/styled"
 import Close from "@mui/icons-material/Close"
 import { useTranslation } from "react-i18next"
@@ -34,6 +35,7 @@ export default function FriendCustomBlockDetail({
     onClose?: () => void
 }) {
     const { t } = useTranslation()
+    const theme = useTheme()
 
     return (
         <Detail
@@ -43,13 +45,20 @@ export default function FriendCustomBlockDetail({
             role="region"
             aria-label={t("friends.customBlockDetail")}
         >
-            <FlexWrapper direction="row" gap={8} justify="space-between" align="center">
-                <Typography type="BigBold" color="Text.default">
+            <FlexWrapper
+                direction="row"
+                gap={8}
+                justify={onClose ? "space-between" : "center"}
+                align="center"
+                style={{ textAlign: "center" }}
+            >
+                {onClose && <div style={{ flex: "0 0 36px" }} />}
+                <Typography type="Bigger" color="Text.default">
                     {block.block_name}
                 </Typography>
                 {onClose && (
                     <IconButton aria-label={t("common.search.close")} onClick={onClose}>
-                        <Icon size={20}>
+                        <Icon size={20} color={theme.colors.Text.default}>
                             <Close />
                         </Icon>
                     </IconButton>

@@ -34,12 +34,8 @@ beforeEach(() => {
     Object.values(callbacks).forEach((callback) =>
         callback.mockReset().mockResolvedValue(true),
     )
-    useTimetableUIStore.setState({
-        currentTimetableId: 42,
-        selectedItems: selection,
-        selectedCustomBlock: block,
-        isCustomBlockSectionOpen: true,
-    })
+    useTimetableUIStore.setState({ currentTimetableId: 42 })
+    useTimetableUIStore.getState().setSelectedItems([selection[0]!])
 })
 
 afterEach(() => {
@@ -63,9 +59,11 @@ it("does not submit during IME composition, then saves through the unified edito
         }),
     )
     expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
+    expect(useTimetableUIStore.getState().selectedItems).toEqual([])
 })
 
 it("closes on Escape while retaining mixed selection", () => {
+    useTimetableUIStore.setState({ selectedItems: selection })
     render(<CustomBlockSection {...callbacks} isPending={false} />)
     fireEvent.keyDown(screen.getByPlaceholderText("timetable.customBlock.name"), {
         key: "Escape",
@@ -107,6 +105,7 @@ it("keeps edited grouped time slots when a save fails", async () => {
         }),
     )
     expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(true)
+    expect(useTimetableUIStore.getState().selectedItems).toEqual([selection[0]])
     expect(screen.getByPlaceholderText("timetable.customBlock.name")).toHaveValue(
         "Revised study",
     )
@@ -122,6 +121,7 @@ it("keeps edited grouped time slots when a save fails", async () => {
 
 it("appends separate grid drags to one new block and suppresses duplicate ranges", async () => {
     useTimetableUIStore.setState({
+        selectedItems: [],
         selectedCustomBlock: null,
         customBlockTimeInput: null,
     })
@@ -136,6 +136,7 @@ it("appends separate grid drags to one new block and suppresses duplicate ranges
     ]
     for (const timeFilter of [...times, { ...times[0]! }]) {
         act(() => useTimetableUIStore.setState({ customBlockTimeInput: timeFilter }))
+        expect(screen.getByText("common.search.timeFilterPlaceholder")).toBeVisible()
     }
     expect(
         screen.getAllByRole("button", { name: /timetable.customBlock.removeTime/ }),
@@ -213,14 +214,48 @@ it("rejects overlapping draft ranges without losing them, then allows adjacent r
     )
 })
 
-it("routes deletion through item identity rather than deleting the whole timetable", async () => {
+it("shows only the close button for a new block and neither action when editing on desktop", () => {
     render(<CustomBlockSection {...callbacks} isPending={false} />)
+    expect(screen.queryByRole("button", { name: "Delete custom block" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Close custom block editor" })).toBeNull()
+    expect(screen.getByText("common.search.timeFilterPlaceholder")).toBeVisible()
+    act(() =>
+        useTimetableUIStore.setState({ selectedCustomBlock: null, selectedItems: [] }),
+    )
+    expect(screen.queryByRole("button", { name: "Delete custom block" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Close custom block editor" }))
+    expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
+})
+
+it("keeps mobile close and delete actions and deletes only the selected block", async () => {
+    render(<CustomBlockSection compact {...callbacks} isPending={false} />)
+    expect(
+        screen.getByRole("button", { name: "Close custom block editor" }),
+    ).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "Delete custom block" }))
     await waitFor(() =>
         expect(callbacks.removeItems).toHaveBeenCalledExactlyOnceWith([
             { kind: "custom", data: block },
         ]),
     )
+})
+
+it("keeps a new mixed selection when an earlier save finishes", async () => {
+    const onClose = vi.fn()
+    let resolve!: (success: boolean) => void
+    callbacks.updateCustomBlock.mockReturnValue(
+        new Promise<boolean>((done) => {
+            resolve = done
+        }),
+    )
+    render(<CustomBlockSection {...callbacks} isPending={false} onClose={onClose} />)
+    fireEvent.click(screen.getByRole("button", { name: "timetable.customBlock.save" }))
+    act(() => useTimetableUIStore.getState().setSelectedItems(selection))
+    await act(async () => resolve(true))
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(useTimetableUIStore.getState().selectedItems).toEqual(selection)
+    expect(useTimetableUIStore.getState().isCustomBlockSectionOpen).toBe(false)
 })
 
 it("does not close a different editor when a pending request finishes", async () => {

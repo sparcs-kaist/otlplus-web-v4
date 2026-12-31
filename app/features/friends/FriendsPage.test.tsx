@@ -2,13 +2,14 @@ import { useEffect, useState } from "react"
 
 import userEvent from "@testing-library/user-event"
 import type { Window as HappyDOMWindow } from "happy-dom"
-import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom"
+import { Link, MemoryRouter, useLocation, useNavigate } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { CustomBlock } from "@/common/schemas/customBlock"
 import type { FriendListItem } from "@/common/schemas/friend"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
+import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import FriendsPage from "@/routes/friends"
 import {
     act,
@@ -45,10 +46,21 @@ vi.mock("@/common/enum/semesterEnum", async (importOriginal) => ({
         ["Spring", "Summer", "Fall", "Winter"][semester - 1],
 }))
 vi.mock("@/features/friends/FriendInviteModal", () => ({ default: () => null }))
-vi.mock("@/features/friends/FriendLectureDetail", () => ({
-    default: ({ lecture }: { lecture: Lecture | null }) => (
+vi.mock("@/features/timetable/sections/LectureDetailSection", () => ({
+    default: ({
+        readOnlySelection,
+        onMobileModalClose,
+    }: {
+        readOnlySelection: { lecture: Lecture }
+        onMobileModalClose?: () => void
+    }) => (
         <div data-testid="overlap-detail">
-            {lecture?.name}
+            {readOnlySelection.lecture.name}
+            {onMobileModalClose && (
+                <button type="button" onClick={onMobileModalClose}>
+                    common.search.close
+                </button>
+            )}
             <Link to="/friends?friendId=7&year=2024&semester=3&timetableId=43">
                 Matched friend timetable
             </Link>
@@ -62,14 +74,16 @@ vi.mock("@/common/components/timetable/CustomTimeTableGrid", () => ({
         needItemDeletable,
         onItemSelect,
         selectedItems = [],
+        flashItemKeys = [],
         overlappedLectureIds,
         displayedDayCount,
     }: {
         timetableItems: TimetableItem[]
         needTimeFilter: boolean
         needItemDeletable: boolean
-        onItemSelect: (item: TimetableItem) => void
+        onItemSelect: (item: TimetableItem, event?: React.PointerEvent) => void
         selectedItems?: TimetableItem[]
+        flashItemKeys?: string[]
         overlappedLectureIds: readonly number[]
         displayedDayCount: 5 | 7
     }) => {
@@ -85,6 +99,7 @@ vi.mock("@/common/components/timetable/CustomTimeTableGrid", () => ({
                 data-deletable={needItemDeletable}
                 data-selected-custom-block={selectedCustomBlock?.id ?? ""}
                 data-selected-lectures={selectedLectures.map(({ id }) => id).join(" ")}
+                data-flash-items={flashItemKeys.join(" ")}
                 data-overlapped-lectures={overlappedLectureIds.join(" ")}
                 data-displayed-days={displayedDayCount}
             >
@@ -93,7 +108,7 @@ vi.mock("@/common/components/timetable/CustomTimeTableGrid", () => ({
                         <button
                             key={`lecture-${item.data.id}`}
                             type="button"
-                            onPointerDown={() => onItemSelect(item)}
+                            onPointerDown={(event) => onItemSelect(item, event)}
                         >
                             Tile: {item.data.name}
                         </button>
@@ -102,7 +117,7 @@ vi.mock("@/common/components/timetable/CustomTimeTableGrid", () => ({
                             key={`custom-${item.data.id}`}
                             type="button"
                             aria-label={`Custom tile: ${item.data.block_name}`}
-                            onPointerDown={() => onItemSelect(item)}
+                            onPointerDown={(event) => onItemSelect(item, event)}
                         >
                             {item.data.block_name}
                         </button>
@@ -139,6 +154,7 @@ let friendSharedResponse: {
 }
 let sharedSemestersQueryState = { isSuccess: true, isPending: false, isError: false }
 let sharedSemestersResponse: typeof semesters
+let currentSemesterFailed = false
 let ownSharedResponse: typeof friendSharedResponse
 let ownSharedQueryState = { isSuccess: true, isPending: false, isError: false }
 const timetables = {
@@ -228,9 +244,11 @@ describe("mobile friend timetable navigation", () => {
         } as typeof friendSharedResponse
         ownSharedQueryState = { isSuccess: true, isPending: false, isError: false }
         sharedSemestersResponse = semesters
+        currentSemesterFailed = false
         sharedSemestersQueryState = { isSuccess: true, isPending: false, isError: false }
         friendsQueryState = { isSuccess: true, isFetching: false, isError: false }
         parameterSetters.clear()
+        useTimetableUIStore.setState(useTimetableUIStore.getInitialState())
         testWindow.happyDOM.setViewport({ width: 390, height: 844 })
         vi.mocked(useAPI).mockImplementation(function useMockAPI(_method, path) {
             const [params, setParams] = useState<{ year: number } | null>(null)
@@ -275,6 +293,9 @@ describe("mobile friend timetable navigation", () => {
                     isError: false,
                     refetch: refetchFriends,
                     ...(path === "/friends" ? friendsQueryState : {}),
+                    ...(path === "/semesters/current" && currentSemesterFailed
+                        ? { data: undefined, isSuccess: false, isError: true }
+                        : {}),
                     ...(path === "/timetables/shared" ? ownSharedQueryState : {}),
                     ...(path.endsWith("/shared/semesters")
                         ? {
@@ -337,6 +358,273 @@ describe("mobile friend timetable navigation", () => {
             ).toBeInTheDocument()
         },
     )
+
+    it("supports read-only select-all, copy, and clear shortcuts", async () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        renderPage("/friends?friendId=7&year=2025&semester=3")
+
+        await waitFor(() =>
+            expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+                "data-selected-lectures",
+                "",
+            ),
+        )
+        fireEvent.keyDown(document.body, {
+            key: "a",
+            ctrlKey: true,
+            metaKey: true,
+        })
+
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-lectures",
+            "1",
+        )
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-custom-block",
+            "1",
+        )
+
+        const grid = screen.getByTestId("timetable-grid")
+        expect(grid).toHaveAttribute("data-flash-items", "")
+        fireEvent.keyDown(document.body, {
+            key: "c",
+            ctrlKey: true,
+            metaKey: true,
+        })
+        expect(grid).toHaveAttribute("data-flash-items", "lecture:1 custom:1")
+        await waitFor(() => expect(grid).toHaveAttribute("data-flash-items", ""))
+        expect(useTimetableUIStore.getState().clipboard).toEqual(
+            expect.objectContaining({
+                friendSource: { userId: 1, year: 2025, semester: 3 },
+                items: expect.arrayContaining([
+                    expect.objectContaining({ kind: "lecture" }),
+                    expect.objectContaining({ kind: "custom" }),
+                ]),
+            }),
+        )
+
+        fireEvent.keyDown(document.body, { key: "Escape" })
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-lectures",
+            "",
+        )
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-custom-block",
+            "",
+        )
+
+        fireEvent.keyDown(document.body, { key: "[" })
+        expect(screen.getByRole("tab", { name: "2026 Spring" })).toHaveAttribute(
+            "aria-selected",
+            "true",
+        )
+    })
+
+    it("selects a range of timetable items with Shift+click", async () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        renderPage("/friends?friendId=7&year=2025&semester=3")
+
+        const lectureTile = await screen.findByRole("button", {
+            name: "Tile: Saved fluid mechanics",
+        })
+        const customTile = screen.getByRole("button", {
+            name: "Custom tile: Club meeting",
+        })
+
+        fireEvent.pointerDown(lectureTile)
+        fireEvent.pointerDown(customTile, { shiftKey: true })
+
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-lectures",
+            "1",
+        )
+        expect(screen.getByTestId("timetable-grid")).toHaveAttribute(
+            "data-selected-custom-block",
+            "1",
+        )
+    })
+
+    it("moves through my and friends' timetables with arrow keys", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        renderPage("/friends?year=2025&semester=3")
+
+        fireEvent.keyDown(document.body, { key: "ArrowUp" })
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
+
+        fireEvent.keyDown(document.body, { key: "ArrowDown" })
+        expect(
+            screen.getByRole("tablist", { name: "friends.myTimetable" }),
+        ).toBeInTheDocument()
+
+        fireEvent.keyDown(document.body, { key: "ArrowDown" })
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
+
+        fireEvent.keyDown(document.body, { key: "ArrowUp" })
+        expect(
+            screen.getByRole("tablist", { name: "friends.myTimetable" }),
+        ).toBeInTheDocument()
+    })
+
+    it("cycles through my timetable and matching friends in visible order", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        friendsResponse = {
+            friends: [
+                { ...friend, name: "Kim A" },
+                { ...friend, id: 8, name: "Lee" },
+                { ...friend, id: 9, name: "Kim B" },
+            ],
+        }
+        renderPage()
+        const search = screen.getByRole("textbox", { name: "friends.searchPlaceholder" })
+        const expectOwner = (name: string) =>
+            expect(screen.getByRole("tablist", { name })).toBeInTheDocument()
+        search.focus()
+        fireEvent.keyDown(search, { key: "ArrowUp" })
+        expectOwner("Kim B")
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("friends.myTimetable")
+        expect(search).toHaveFocus()
+        fireEvent.change(search, { target: { value: "kim" } })
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("Kim A")
+        expect(search).toHaveFocus()
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("Kim B")
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("friends.myTimetable")
+        fireEvent.keyDown(search, { key: "ArrowUp" })
+        expectOwner("Kim B")
+        search.blur()
+        fireEvent.keyDown(document.body, { key: "ArrowDown" })
+        expectOwner("friends.myTimetable")
+        fireEvent.keyDown(document.body, { key: "ArrowUp" })
+        expectOwner("Kim B")
+
+        fireEvent.change(search, { target: { value: "missing" } })
+        fireEvent.keyDown(document.body, { key: "ArrowDown" })
+        expectOwner("friends.myTimetable")
+        fireEvent.change(search, { target: { value: "" } })
+        search.focus()
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("Kim A")
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expectOwner("Lee")
+    })
+
+    it("cycles between my timetable and a single match after search loses focus", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        friendsResponse = {
+            friends: [
+                { ...friend, name: "박지수" },
+                { ...friend, id: 8, name: "김민수" },
+            ],
+        }
+        renderPage()
+        const search = screen.getByRole("textbox", { name: "friends.searchPlaceholder" })
+        search.focus()
+        fireEvent.change(search, { target: { value: "박" } })
+        search.blur()
+        const owner = screen.getByRole("tablist")
+        fireEvent.keyDown(document.body, { key: "ArrowDown" })
+        expect(owner).toHaveAccessibleName("박지수")
+        fireEvent.keyDown(document.body, { key: "ArrowDown", repeat: true })
+        expect(owner).toHaveAccessibleName("friends.myTimetable")
+        fireEvent.keyDown(document.body, { key: "ArrowUp" })
+        expect(owner).toHaveAccessibleName("박지수")
+        fireEvent.keyDown(document.body, { key: "ArrowUp" })
+        expect(owner).toHaveAccessibleName("friends.myTimetable")
+        expect(search).toHaveValue("박")
+    })
+
+    it("advances once per repeated arrow before the next render", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        friendsResponse = {
+            friends: [
+                { ...friend, name: "Kim A" },
+                { ...friend, id: 8, name: "Lee" },
+                { ...friend, id: 9, name: "Kim B" },
+            ],
+        }
+        renderPage()
+        const search = screen.getByRole("textbox", { name: "friends.searchPlaceholder" })
+        search.focus()
+        fireEvent.change(search, { target: { value: "Kim" } })
+        act(() => {
+            fireEvent.keyDown(search, { key: "ArrowDown" })
+            fireEvent.keyDown(search, { key: "ArrowDown", repeat: true })
+        })
+        expect(screen.getByRole("tablist")).toHaveAccessibleName("Kim B")
+        expect(search).toHaveFocus()
+    })
+
+    it("starts at the last match on ArrowUp when the current friend is filtered out", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        friendsResponse = {
+            friends: [
+                friend,
+                { ...friend, id: 8, name: "Kim A" },
+                { ...friend, id: 9, name: "Kim B" },
+            ],
+        }
+        renderPage("/friends?friendId=7")
+        const search = screen.getByRole("textbox", { name: "friends.searchPlaceholder" })
+        fireEvent.change(search, { target: { value: "Kim" } })
+        fireEvent.keyDown(search, { key: "ArrowUp", isComposing: true })
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
+        fireEvent.keyDown(search, { key: "ArrowUp" })
+        expect(screen.getByRole("tablist", { name: "Kim B" })).toBeInTheDocument()
+    })
+
+    it("keeps mobile search open while cycling matches and closes on selection", async () => {
+        friendsResponse = {
+            friends: [
+                { ...friend, name: "Kim A" },
+                { ...friend, id: 8, name: "Lee" },
+                { ...friend, id: 9, name: "Kim B" },
+            ],
+        }
+        renderPage()
+        const open = screen.getByRole("button", { name: "friends.selectFriend" })
+        fireEvent.click(open)
+        const search = screen.getByRole("textbox", { name: "friends.searchPlaceholder" })
+        await waitFor(() =>
+            expect(
+                screen.getByRole("button", { name: "common.search.close" }),
+            ).toHaveFocus(),
+        )
+        search.focus()
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expect(screen.getByRole("button", { name: /Kim A/ })).toHaveAttribute(
+            "aria-current",
+            "true",
+        )
+        expect(search).toHaveFocus()
+        fireEvent.keyDown(search, { key: "ArrowUp" })
+        fireEvent.change(search, { target: { value: "Kim" } })
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        fireEvent.keyDown(search, { key: "ArrowDown" })
+        expect(search).toHaveFocus()
+        const selected = screen.getByRole("button", { name: /Kim B/ })
+        expect(selected).toHaveAttribute("aria-current", "true")
+        fireEvent.click(selected)
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+        expect(screen.getByRole("tablist", { name: "Kim B" })).toBeInTheDocument()
+        fireEvent.click(open)
+        expect(
+            screen.getByRole("textbox", { name: "friends.searchPlaceholder" }),
+        ).toHaveValue("")
+    })
+
+    it("keeps the same friend's timetable on repeated click or keyboard activation", () => {
+        testWindow.happyDOM.setViewport({ width: 1440, height: 900 })
+        renderPage("/friends?friendId=7&year=2025&semester=3")
+        const row = screen.getByRole("button", { name: /Test friend/ })
+        fireEvent.click(row)
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
+        fireEvent.keyDown(row, { key: "Enter" })
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("2025 Fall")
+    })
 
     it.each([390, 1440])(
         "selects my timetable while keeping the selected semester at width %i",
@@ -550,7 +838,7 @@ describe("mobile friend timetable navigation", () => {
         expect(refetchFriends).not.toHaveBeenCalled()
     })
 
-    it("opens friend selection, switches timetable and closes when selecting the same friend again", async () => {
+    it("closes mobile friend selection and keeps the same friend when selected again", async () => {
         renderPage()
         fireEvent.click(screen.getByRole("button", { name: "friends.selectFriend" }))
         const list = screen.getByRole("dialog", { name: "friends.title" })
@@ -564,6 +852,7 @@ describe("mobile friend timetable navigation", () => {
             }),
         )
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+        expect(screen.getByRole("tablist", { name: "Test friend" })).toBeInTheDocument()
     })
 
     it("opens lecture details from a timetable tile without a separate overlaps action", () => {
@@ -576,6 +865,9 @@ describe("mobile friend timetable navigation", () => {
             { pointerType: "touch" },
         )
         const dialog = screen.getByRole("dialog", { name: "friends.lectureDetail" })
+        expect(
+            within(dialog).queryByText("friends.lectureDetail"),
+        ).not.toBeInTheDocument()
         expect(within(dialog).getByTestId("overlap-detail")).toHaveTextContent(
             "Fluid mechanics",
         )
@@ -914,16 +1206,17 @@ describe("mobile friend timetable navigation", () => {
         },
     )
 
-    it("clears block details and tile selection when closing the desktop detail or changing timetable", () => {
+    it("clears desktop block details on deselection or timetable change without a close button", () => {
         testWindow.happyDOM.setViewport({ width: 1440, height: 844 })
         renderPage("/friends?friendId=7&year=2026&semester=3&timetableId=42")
         const tile = screen.getByRole("button", { name: "Custom tile: Club meeting" })
         fireEvent.pointerDown(tile)
-        fireEvent.click(
-            within(screen.getByRole("region")).getByRole("button", {
+        expect(
+            within(screen.getByRole("region")).queryByRole("button", {
                 name: "common.search.close",
             }),
-        )
+        ).not.toBeInTheDocument()
+        fireEvent.pointerDown(tile)
         expect(
             screen.queryByRole("region", { name: "friends.customBlockDetail" }),
         ).not.toBeInTheDocument()
@@ -1109,7 +1402,46 @@ describe("mobile friend timetable navigation", () => {
         },
     )
 
-    it("shows one tab per semester, newest first, and opens the latest semester without link parameters", () => {
+    it("opens the current semester even when a newer shared semester exists", () => {
+        sharedSemestersResponse = {
+            semesters: [...semesters.semesters, { year: 2027, semester: 1 }],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("2026 Fall")
+        expect(
+            parameterSetters.get("/timetables/shared"),
+        ).toHaveBeenCalledExactlyOnceWith({
+            year: 2026,
+            semester: 3,
+        })
+    })
+
+    it("uses the latest shared semester if the current semester is unavailable", () => {
+        sharedSemestersResponse = {
+            semesters: [
+                { year: 2025, semester: 3 },
+                { year: 2026, semester: 1 },
+            ],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+            "2026 Spring",
+        )
+    })
+
+    it("uses the latest shared semester if the current semester request fails", () => {
+        currentSemesterFailed = true
+        sharedSemestersResponse = {
+            semesters: [...semesters.semesters, { year: 2027, semester: 1 }],
+        }
+        renderPage()
+        expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+            "2027 Spring",
+        )
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    })
+
+    it("shows one tab per semester, newest first, and opens the current semester without term parameters", () => {
         renderPage("/friends?friendId=7")
 
         expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([

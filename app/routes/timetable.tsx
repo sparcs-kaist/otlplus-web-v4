@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTheme } from "@emotion/react"
 import styled from "@emotion/styled"
 import SearchIcon from "@mui/icons-material/Search"
+import useMediaQuery from "@mui/material/useMediaQuery"
 
 import Modal from "@/common/components/Modal"
 import StyledDivider from "@/common/components/StyledDivider"
@@ -13,7 +14,6 @@ import Icon from "@/common/primitives/Icon"
 import Typography from "@/common/primitives/Typography"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
-import KeyboardShortcutModal from "@/features/timetable/components/KeyboardShortcutModal"
 import { useTimetableClone } from "@/features/timetable/hooks/useTimetableClone"
 import { useTimetableEditor } from "@/features/timetable/hooks/useTimetableEditor"
 import { useTimetableKeyboard } from "@/features/timetable/hooks/useTimetableKeyboard"
@@ -28,22 +28,32 @@ import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUISt
 import isInvalidTimetableError from "@/features/timetable/utils/isInvalidTimetableError"
 import { trackEvent } from "@/libs/mixpanel"
 import { queryKeys } from "@/libs/query/queryKeys"
+import {
+    compactTimetableQuery,
+    singleColumnTimetableQuery,
+    twoColumnTimetableQuery,
+} from "@/styles/themes/_base/variables/breakpoints"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
-import { timetableItemKey, toTimetableItems } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
+import { toTimetableItems } from "@/utils/timetable/timetableItems"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 const TimetableWrapper = styled(FlexWrapper)`
     min-height: 0;
-    padding: 0 20px 12px 20px;
+    padding: 0 12px 12px;
 
-    ${media.tablet} {
+    /* tan(atan2(폭, 기준 폭))은 CSS 길이 나눗셈을 지원하지 않는 브라우저에서도 폭의 비율을 구한다. */
+    --timetable-scale: min(1, tan(atan2(100vw, 1700px)));
+    --timetable-hour-size: calc(8px / var(--timetable-scale));
+    zoom: var(--timetable-scale);
+
+    @media ${compactTimetableQuery} {
+        --timetable-scale: 1;
         padding: 8px;
     }
 
     ${media.mobile} {
-        padding: 0 8px 8px 8px;
+        padding-top: 0;
     }
 `
 
@@ -51,35 +61,41 @@ const SearchAreaWrapper = styled(FlexWrapper)`
     background-color: ${({ theme }) => theme.colors.Background.Section.default};
     padding: 16px;
     border-radius: 12px;
-    align-self: stretch; /* 부모 Flex의 align-items: stretch에 맞춰 세로 길이 맞춤 */
     box-shadow: ${({ theme }) => theme.elevation.surface};
 
-    ${media.desktop} {
+    @media ${compactTimetableQuery} {
         background-color: transparent;
         padding: 0;
         border-radius: 0;
         box-shadow: none;
     }
 
-    ${media.tablet} {
+    @media ${twoColumnTimetableQuery} {
+        flex: 0 0 32%;
+        min-width: 320px;
+    }
+
+    @media ${singleColumnTimetableQuery} {
         flex: 1 1 0;
         min-height: 0;
         height: 100%;
     }
 `
 
+const TimetableColumn = styled(FlexWrapper)`
+    @media ${twoColumnTimetableQuery} {
+        flex: 1;
+        min-width: 0;
+    }
+`
+
 const ContentsAreaWrapper = styled(FlexWrapper)`
     border-radius: 12px;
     width: fit-content;
-    align-self: stretch; /* 부모 Flex의 align-items: stretch에 맞춰 세로 길이 맞춤 */
+    align-self: stretch;
 
-    ${media.laptop} {
-        max-width: none;
-    }
-
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         width: 100%;
-        max-width: none;
         flex: 1 0 0;
         overflow: hidden;
     }
@@ -87,15 +103,13 @@ const ContentsAreaWrapper = styled(FlexWrapper)`
 
 const Block = styled(FlexWrapper)`
     background-color: ${({ theme }) => theme.colors.Background.Section.default};
-    border-top-right-radius: 12px;
-    border-bottom-left-radius: 12px;
-    border-bottom-right-radius: 12px;
+    border-radius: 0 12px 12px 12px;
     padding: 16px;
     flex: 1;
     min-height: 0;
     box-shadow: ${({ theme }) => theme.elevation.surface};
 
-    ${media.laptop} {
+    @media ${compactTimetableQuery} {
         background-color: transparent;
         padding: 0;
         border-radius: 0;
@@ -103,60 +117,44 @@ const Block = styled(FlexWrapper)`
     }
 `
 
-const LectureInfoArea = styled.div`
-    width: 330px;
+const SearchPanel = styled.div`
     height: 100%;
     display: flex;
+    overflow: auto;
 
-    ${media.desktop} {
-        width: 380px;
+    @media ${compactTimetableQuery} {
         background-color: ${({ theme }) => theme.colors.Background.Section.default};
         padding: 16px;
         border-radius: 12px;
         box-shadow: ${({ theme }) => theme.elevation.surface};
     }
+`
 
-    ${media.laptop} {
-        width: 300px;
+const LectureInfoArea = styled(SearchPanel)`
+    width: 330px;
+
+    @media ${twoColumnTimetableQuery} {
+        width: 100%;
     }
 `
 
-const LectureListArea = styled.div`
+const LectureListArea = styled(SearchPanel)`
     width: 270px;
-    height: 100%;
-    display: flex;
+
+    @media ${compactTimetableQuery} {
+        width: 100%;
+    }
 
     scrollbar-width: none;
     &::-webkit-scrollbar {
         display: none;
     }
-
-    ${media.desktop} {
-        width: 380px;
-        background-color: ${({ theme }) => theme.colors.Background.Section.default};
-        padding: 16px;
-        border-radius: 12px;
-        box-shadow: ${({ theme }) => theme.elevation.surface};
-    }
-
-    ${media.laptop} {
-        width: 300px;
-    }
-
-    ${media.tablet} {
-        width: 100%;
-    }
 `
 
-const UtilButtonsArea = styled.div`
-    ${media.laptop} {
-        height: 100px;
-        background-color: ${({ theme }) => theme.colors.Background.Section.default};
-        padding: 22px;
-        border-radius: 12px;
-        width: 100%;
-        box-shadow: ${({ theme }) => theme.elevation.surface};
-    }
+const UtilButtonsArea = styled(SearchPanel)`
+    width: 100%;
+    flex: 0 0 100px;
+    align-items: center;
 `
 
 const TimetableArea = styled(FlexWrapper)`
@@ -164,7 +162,7 @@ const TimetableArea = styled(FlexWrapper)`
     min-height: 0;
     overflow: hidden;
 
-    ${media.laptop} {
+    @media ${compactTimetableQuery} {
         background-color: ${({ theme }) => theme.colors.Background.Section.default};
         padding: 16px;
         border-radius: 0 12px 12px 12px;
@@ -173,17 +171,15 @@ const TimetableArea = styled(FlexWrapper)`
 `
 
 const TimetableInfoArea = styled.div`
-    ${media.laptop} {
-        height: 100px;
-        background-color: ${({ theme }) => theme.colors.Background.Section.default};
-        padding: 16px;
-        border-radius: 12px;
-        box-shadow: ${({ theme }) => theme.elevation.surface};
+    @media ${twoColumnTimetableQuery} {
+        flex: 0 0 100px;
     }
 
-    ${media.tablet} {
-        height: auto;
+    @media ${compactTimetableQuery} {
+        background-color: ${({ theme }) => theme.colors.Background.Section.default};
         padding: 8px;
+        border-radius: 12px;
+        box-shadow: ${({ theme }) => theme.elevation.surface};
     }
 `
 
@@ -199,9 +195,8 @@ export default function Timetable() {
     const { status } = useUserStore()
     const theme = useTheme()
 
-    const isTablet = useIsDevice("tablet")
-    const isLaptop = useIsDevice("laptop")
-    const isDesktop = useIsDevice("desktop")
+    const isSingleColumn = useMediaQuery(singleColumnTimetableQuery)
+    const isTwoColumn = useMediaQuery(twoColumnTimetableQuery)
 
     useEffect(() => {
         trackEvent("Page View", { page: "Timetable" })
@@ -209,7 +204,6 @@ export default function Timetable() {
 
     const searchAreaRef = useRef<HTMLDivElement>(null)
     const timetableAreaRef = useRef<HTMLDivElement>(null)
-    const outerRef = useRef<HTMLDivElement>(null)
 
     const hoveredItems = useTimetableUIStore((s) => s.hoveredItems)
     const setHoveredItems = useTimetableUIStore((s) => s.setHoveredItems)
@@ -230,7 +224,6 @@ export default function Timetable() {
     const setMobileSearchOpen = useTimetableUIStore((s) => s.setMobileSearchOpen)
 
     const flashItemKeys = useTimetableUIStore((s) => s.flashItemKeys)
-    const selectedCustomBlock = useTimetableUIStore((s) => s.selectedCustomBlock)
     const setSelectedCustomBlock = useTimetableUIStore((s) => s.setSelectedCustomBlock)
     const isCustomBlockSectionOpen = useTimetableUIStore(
         (s) => s.isCustomBlockSectionOpen,
@@ -305,7 +298,7 @@ export default function Timetable() {
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (
-                !isTablet &&
+                !isSingleColumn &&
                 searchAreaRef.current &&
                 !searchAreaRef.current.contains(event.target as Node) &&
                 timetableAreaRef.current &&
@@ -319,7 +312,7 @@ export default function Timetable() {
         }
         document.addEventListener("mousedown", handleClickOutside)
         return () => document.removeEventListener("mousedown", handleClickOutside)
-    }, [isTablet])
+    }, [isSingleColumn])
 
     useEffect(() => {
         setSelectedItems([])
@@ -340,10 +333,10 @@ export default function Timetable() {
     }, [currentTimetableId])
 
     useEffect(() => {
-        if (timeFilter !== null && isTablet && !isCustomBlockSectionOpen) {
+        if (timeFilter !== null && isSingleColumn && !isCustomBlockSectionOpen) {
             setMobileSearchOpen(true)
         }
-    }, [isCustomBlockSectionOpen, isTablet, setMobileSearchOpen, timeFilter])
+    }, [isCustomBlockSectionOpen, isSingleColumn, setMobileSearchOpen, timeFilter])
 
     const {
         addLectures,
@@ -381,29 +374,6 @@ export default function Timetable() {
     )
     const handleItemLeave = useCallback(() => setHoveredItems([]), [setHoveredItems])
 
-    useEffect(() => {
-        if (!isCustomBlockSectionOpen) return
-        const isMultiSelected = selectedItems.length >= 2
-        const isEditingBlockUnselected =
-            selectedCustomBlock !== null &&
-            !selectedItems.some(
-                (item) =>
-                    item.kind === TimetableItemKind.CUSTOM &&
-                    item.data.id === selectedCustomBlock.id,
-            )
-        if (!isMultiSelected && !isEditingBlockUnselected) return
-        setIsCustomBlockSectionOpen(false)
-        setSelectedCustomBlock(null)
-        setTimeFilter(null)
-    }, [
-        isCustomBlockSectionOpen,
-        selectedCustomBlock,
-        selectedItems,
-        setIsCustomBlockSectionOpen,
-        setSelectedCustomBlock,
-        setTimeFilter,
-    ])
-
     const { onItemSelect } = useTimetableKeyboard({
         currentTimetableItems,
         undo,
@@ -429,30 +399,9 @@ export default function Timetable() {
     const handleItemSelect = useCallback(
         (item: TimetableItem, event?: React.MouseEvent) => {
             onItemSelect(item, event)
-            const nextSelectedItems = useTimetableUIStore.getState().selectedItems
-            const isMultipleSelection =
-                event?.ctrlKey || event?.metaKey || event?.shiftKey
-            if (
-                item.kind === TimetableItemKind.CUSTOM &&
-                !isMultipleSelection &&
-                nextSelectedItems.length === 1 &&
-                timetableItemKey(nextSelectedItems[0]!) === timetableItemKey(item)
-            ) {
-                setSelectedCustomBlock(item.data)
-                setTimeFilter(null)
-                setIsCustomBlockSectionOpen(true)
-            } else {
-                setIsCustomBlockSectionOpen(false)
-                setSelectedCustomBlock(null)
-                setTimeFilter(null)
-            }
+            setTimeFilter(null)
         },
-        [
-            onItemSelect,
-            setIsCustomBlockSectionOpen,
-            setSelectedCustomBlock,
-            setTimeFilter,
-        ],
+        [onItemSelect, setTimeFilter],
     )
     const handleLectureSelect = useCallback(
         (lecture: Lecture, event?: React.MouseEvent) =>
@@ -468,15 +417,14 @@ export default function Timetable() {
 
     return (
         <TimetableWrapper
-            direction={isTablet ? "column" : "row"}
+            direction={isSingleColumn ? "column" : "row"}
             align="stretch"
             justify="center"
-            gap={isTablet ? 8 : 12}
+            gap={isSingleColumn ? 8 : 12}
             flex="1 0 0"
-            ref={outerRef}
         >
-            {isTablet ? (
-                // 모바일
+            {isSingleColumn ? (
+                // 1열 화면
                 <>
                     {/* 상단: TimetableArea */}
                     <ContentsAreaWrapper
@@ -531,17 +479,20 @@ export default function Timetable() {
                     <TimetableInfoArea>
                         {isCustomBlockSectionOpen ? (
                             <CustomBlockSection
+                                compact
                                 {...customBlockEditorProps}
                                 onClose={closeMobileLectureModal}
                             />
                         ) : (
                             <TimetableInfoSection
+                                compact
                                 timetableItems={currentTimetableItems}
                             />
                         )}
                     </TimetableInfoArea>
                     <MobileControlBar direction="row" gap={0}>
                         <UtilButtonsSubSection
+                            compact
                             timetableName={currentTimetableName}
                             timetableItems={currentTimetableItems}
                             year={year}
@@ -575,6 +526,7 @@ export default function Timetable() {
                         >
                             <LectureListArea>
                                 <LectureListSection
+                                    compact
                                     timetableItems={currentTimetableItems}
                                     addLectures={addLectures}
                                     onLectureSelect={handleLectureSelect}
@@ -609,16 +561,15 @@ export default function Timetable() {
                     )}
                 </>
             ) : (
-                // 태블릿 이상
+                // 2열 및 4열 화면
                 <>
-                    <KeyboardShortcutModal />
                     <SearchAreaWrapper
-                        direction={isDesktop ? "column-reverse" : "row"}
+                        direction={isTwoColumn ? "column-reverse" : "row"}
                         align="flex-start"
                         gap={12}
                         ref={searchAreaRef}
                     >
-                        {isLaptop && (
+                        {isTwoColumn && (
                             <UtilButtonsArea>
                                 <UtilButtonsSubSection
                                     timetableName={currentTimetableName}
@@ -629,16 +580,16 @@ export default function Timetable() {
                             </UtilButtonsArea>
                         )}
                         {/*과목 목록 영역*/}
-                        <LectureListArea style={{ overflow: "auto" }}>
+                        <LectureListArea>
                             <LectureListSection
                                 timetableItems={currentTimetableItems}
                                 addLectures={addLectures}
                                 onLectureSelect={handleLectureSelect}
                             />
                         </LectureListArea>
-                        {!isDesktop && <StyledDivider direction="column" />}
+                        {!isTwoColumn && <StyledDivider direction="column" />}
                         {/*과목 정보 영역*/}
-                        <LectureInfoArea style={{ overflow: "auto" }}>
+                        <LectureInfoArea>
                             {isCustomBlockSectionOpen ? (
                                 <CustomBlockSection {...customBlockEditorProps} />
                             ) : (
@@ -650,11 +601,12 @@ export default function Timetable() {
                             )}
                         </LectureInfoArea>
                     </SearchAreaWrapper>
-                    <FlexWrapper direction="column" gap={0}>
+                    <TimetableColumn direction="column" gap={0}>
                         <ContentsAreaWrapper
                             ref={timetableAreaRef}
                             direction="column"
                             gap={0}
+                            align="stretch"
                             style={{ overflowX: "hidden" }}
                             flex="1 1 auto"
                         >
@@ -666,15 +618,15 @@ export default function Timetable() {
                                 homeTimetableId={homeTimetableId}
                             />
                             <Block
-                                direction={isLaptop ? "column" : "row"}
-                                gap={isLaptop ? 12 : 16}
+                                direction={isTwoColumn ? "column" : "row"}
+                                gap={isTwoColumn ? 12 : 16}
                                 align="stretch"
                                 justify="flex-start"
                                 flex="1 0 0"
                             >
-                                <TimetableArea direction="column" gap={0}>
+                                <TimetableArea direction="column" gap={0} align="stretch">
                                     <CustomTimeTableGrid
-                                        cellWidth={isLaptop ? "113px" : "125px"}
+                                        cellWidth={isTwoColumn ? undefined : "125px"}
                                         timetableItems={currentTimetableItems}
                                         needItemDeletable={canDeleteItem}
                                         onItemSelect={handleItemSelect}
@@ -692,16 +644,17 @@ export default function Timetable() {
                                         setTimeFilter={setGridTimeFilter}
                                     />
                                 </TimetableArea>
-                                {!isLaptop && <StyledDivider direction="column" />}
+                                {!isTwoColumn && <StyledDivider direction="column" />}
                                 {/*시간표 정보 영역*/}
                                 <TimetableInfoArea>
                                     <TimetableInfoSection
+                                        compact={isTwoColumn}
                                         timetableItems={currentTimetableItems}
                                     />
                                 </TimetableInfoArea>
                             </Block>
                         </ContentsAreaWrapper>
-                    </FlexWrapper>
+                    </TimetableColumn>
                 </>
             )}
         </TimetableWrapper>

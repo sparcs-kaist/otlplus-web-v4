@@ -8,6 +8,7 @@ import { ProfessorSchema } from "@/common/schemas/professor"
 export const GETRequest = z.object({
     type: z.array(z.string()).optional(),
     department: z.array(z.number().int()).optional(),
+    departmentCode: z.array(z.string()).optional(),
     level: z.array(z.number().int()).optional(),
     term: z.number().int().optional(),
     order: z.enum(LectureOrderEnum),

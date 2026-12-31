@@ -7,6 +7,7 @@ export type User = {
     name: string
     studentNumber?: number
     majorDepartments?: readonly Department[]
+    interestedDepartments?: readonly Department[]
 }
 
 export type UserStatus = "idle" | "loading" | "success"

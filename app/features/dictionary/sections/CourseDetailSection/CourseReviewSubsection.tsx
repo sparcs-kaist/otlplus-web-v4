@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react"
 
+import styled from "@emotion/styled"
 import { useTranslation } from "react-i18next"
 import { useInView } from "react-intersection-observer"
 
@@ -14,6 +15,17 @@ import FlexWrapper from "@/common/primitives/FlexWrapper"
 import Typography from "@/common/primitives/Typography"
 import CourseReviewLanguageChip from "@/features/dictionary/components/CourseReviewLanguageChip"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
+
+const NoReviewText = styled(Typography)`
+    width: 100%;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+    text-align: center;
+    word-break: keep-all;
+`
 
 interface CourseReviewSubsectionProps {
     selectedCourseId: number | null
@@ -68,10 +80,17 @@ const CourseReviewSubsection: React.FC<CourseReviewSubsectionProps> = ({
     }, [selectedProfessorId, selectedCourseId])
 
     useEffect(() => {
-        if (inView && query.hasNextPage && !query.isFetchingNextPage) {
+        if (inView && query.hasNextPage && !query.isFetchingNextPage && !query.isError) {
             query.fetchNextPage()
         }
-    }, [inView])
+    }, [inView, query.data])
+
+    const visibleReviews =
+        reviewLanguage === "english"
+            ? data?.reviews.filter((review) =>
+                  /^[A-Za-z0-9\s\p{P}\p{S}]+$/u.test(review.content),
+              )
+            : data?.reviews
 
     return (
         <>
@@ -93,7 +112,7 @@ const CourseReviewSubsection: React.FC<CourseReviewSubsectionProps> = ({
                     ))}
                 </FlexWrapper>
             </FlexWrapper>
-            {data === null && query.isLoading ? (
+            {query.isLoading ? (
                 <LoadingCircle />
             ) : (
                 <>
@@ -119,22 +138,28 @@ const CourseReviewSubsection: React.FC<CourseReviewSubsectionProps> = ({
                     {writableReviewProps.map((props, index) => (
                         <ReviewWritingBlock {...props} key={index} />
                     ))}
-                    {data?.reviews.map((review) => {
-                        if (
-                            reviewLanguage === "english" &&
-                            !/^[A-Za-z0-9\s\p{P}\p{S}]+$/u.test(review.content)
-                        ) {
-                            return null
-                        } else {
-                            return (
-                                <ReviewBlock
-                                    review={review}
-                                    key={review.id}
-                                    linkToDictionary={false}
-                                />
-                            )
-                        }
-                    })}
+                    {query.isSuccess &&
+                        !query.hasNextPage &&
+                        visibleReviews?.length === 0 && (
+                            <NoReviewText
+                                type="Bigger"
+                                color="Text.placeholder"
+                                role="status"
+                            >
+                                {t(
+                                    data?.reviews.length
+                                        ? "common.review.emptyEnglish"
+                                        : "common.review.empty",
+                                )}
+                            </NoReviewText>
+                        )}
+                    {visibleReviews?.map((review) => (
+                        <ReviewBlock
+                            review={review}
+                            key={review.id}
+                            linkToDictionary={false}
+                        />
+                    ))}
                     {query.hasNextPage && <LoadingCircle ref={ref} />}
                 </>
             )}

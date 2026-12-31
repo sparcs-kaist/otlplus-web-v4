@@ -21,7 +21,7 @@ jobs:
             id-token: write
 
         steps:
-            - uses: dopplerhq/secrets-fetch-action@v1.3.0
+            - uses: dopplerhq/secrets-fetch-action@v2.0.1
               id: doppler
               with:
                   doppler-token: ${{ secrets.DOPPLER_SECRET_PROD }}
@@ -30,7 +30,7 @@ jobs:
             - name: Notify Slack - Rollback Started
               id: slack-start
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
@@ -56,7 +56,7 @@ jobs:
                               text: "<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Workflow>"
 
             - name: Configure AWS credentials
-              uses: aws-actions/configure-aws-credentials@v4
+              uses: aws-actions/configure-aws-credentials@v6
               with:
                   aws-access-key-id: ${{ steps.doppler.outputs.AWS_ACCESS_KEY_ID }}
                   aws-secret-access-key: ${{ steps.doppler.outputs.AWS_SECRET_ACCESS_KEY }}
@@ -124,13 +124,13 @@ jobs:
             - name: Notify Slack - Rollback Success
               if: success()
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
                   payload: |
                       channel: ${{ steps.doppler.outputs.SLACK_CHANNEL_ID }}
-                      thread_ts: "${{ fromJson(steps.slack-start.outputs.response).ts }}"
+                      thread_ts: "${{ steps.slack-start.outputs.ts }}"
                       text: "✅ *OTL+ V4 롤백 완료*"
                       blocks:
                         - type: section
@@ -151,13 +151,13 @@ jobs:
             - name: Notify Slack - Rollback Failed
               if: failure()
               continue-on-error: true
-              uses: slackapi/slack-github-action@v2.1.0
+              uses: slackapi/slack-github-action@v4
               with:
                   method: chat.postMessage
                   token: ${{ steps.doppler.outputs.SLACK_BOT_TOKEN }}
                   payload: |
                       channel: ${{ steps.doppler.outputs.SLACK_CHANNEL_ID }}
-                      thread_ts: "${{ fromJson(steps.slack-start.outputs.response).ts }}"
+                      thread_ts: "${{ steps.slack-start.outputs.ts }}"
                       text: "❌ *OTL+ V4 롤백 실패*"
                       blocks:
                         - type: section

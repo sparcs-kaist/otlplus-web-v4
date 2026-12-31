@@ -21,6 +21,7 @@ import useIsDevice from "@/utils/useIsDevice"
 import useThemeStore from "@/utils/zustand/useThemeStore"
 import useUserStore from "@/utils/zustand/useUserStore"
 
+import KeyboardShortcutHelp from "./KeyboardShortcutHelp"
 import Menu from "./Menu"
 import MobileSidebar from "./MobileSidebar"
 import Setting from "./Setting"
@@ -76,6 +77,12 @@ const MobileSidebarButton = styled.button`
     ${media.mobile} {
         display: flex;
     }
+`
+
+const HeaderActions = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 16px;
 `
 
 const Header: React.FC = () => {
@@ -144,6 +151,7 @@ const Header: React.FC = () => {
                 name: resolvedUserInfo.name,
                 studentNumber: resolvedUserInfo.studentNumber,
                 majorDepartments: resolvedUserInfo.majorDepartments,
+                interestedDepartments: resolvedUserInfo.interestedDepartments,
             })
             identifyUser({
                 id: resolvedUserInfo.id,
@@ -189,12 +197,15 @@ const Header: React.FC = () => {
             <HeaderBar selectedTheme={displayedTheme} />
             <HeaderInner>
                 <Menu setMobileSidebarOpen={() => setMobileSidebarOpen(false)} />
-                <Setting
-                    handleAccountButtonClick={handleAccountButtonClick}
-                    userName={authenticatedUserInfo?.name ?? "Sign in"}
-                    mobileSidebar={false}
-                    isLoading={query.isLoading}
-                />
+                <HeaderActions>
+                    {!isMobile && <KeyboardShortcutHelp />}
+                    <Setting
+                        handleAccountButtonClick={handleAccountButtonClick}
+                        userName={authenticatedUserInfo?.name ?? "Sign in"}
+                        mobileSidebar={false}
+                        isLoading={query.isLoading}
+                    />
+                </HeaderActions>
                 <MobileSidebarButton
                     type="button"
                     aria-label={t("header.openMenu")}

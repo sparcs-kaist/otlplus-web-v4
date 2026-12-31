@@ -820,7 +820,7 @@ function CustomTimeTableGrid({
                             align="end"
                             justify="space-between"
                             flex="1 1 auto"
-                            style={{ fontSize: "8px" }}
+                            style={{ fontSize: "var(--timetable-hour-size, 8px)" }}
                         >
                             {TIMES.map((time, idx) => (
                                 <Typography key={idx} color="Text.dark">

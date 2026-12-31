@@ -1,6 +1,6 @@
 import { StrictMode } from "react"
 
-import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
+import { MemoryRouter, useLocation, useNavigate } from "react-router"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import FriendInvitePage from "@/routes/friends_.invite"

@@ -2,9 +2,8 @@ import { reactRouter } from "@react-router/dev/vite"
 import { sentryVitePlugin } from "@sentry/vite-plugin"
 import { type PluginOption, defineConfig } from "vite"
 import svgr from "vite-plugin-svgr"
-import tsconfigPaths from "vite-tsconfig-paths"
 
-import { APIConstructor } from "./plugin/api-constructor"
+import { APIConstructor } from "./plugin/api-constructor.js"
 
 const isProduction = process.env.NODE_ENV === "production"
 const sentryProject = process.env.SENTRY_PROJECT
@@ -24,6 +23,7 @@ if (isProduction && sentryAuthToken && sentryProject) {
 }
 
 export default defineConfig({
+    resolve: { tsconfigPaths: true },
     base: process.env.VITE_BASE_PATH || "/",
     cacheDir: process.env.VITE_CACHE_DIR || "node_modules/.vite",
     optimizeDeps: {
@@ -31,7 +31,6 @@ export default defineConfig({
     },
     plugins: [
         reactRouter(),
-        tsconfigPaths(),
         svgr(),
         APIConstructor({
             baseUrl: "/",

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import styled from "@emotion/styled"
 import GroupIcon from "@mui/icons-material/Group"
+import ShareIcon from "@mui/icons-material/Share"
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router"
 
 import Button from "@/common/components/Button"
 import Modal from "@/common/components/Modal"
@@ -18,14 +19,15 @@ import type { Friend } from "@/common/schemas/friend"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import FriendCustomBlockDetail from "@/features/friends/FriendCustomBlockDetail"
 import FriendInviteModal from "@/features/friends/FriendInviteModal"
-import FriendLectureDetail from "@/features/friends/FriendLectureDetail"
 import FriendLoginButton from "@/features/friends/FriendLoginButton"
 import {
     invalidateFriendQueries,
     removeFriendTimetableQueries,
 } from "@/features/friends/friendQueries"
+import useFriendTimetableKeyboard from "@/features/friends/hooks/useFriendTimetableKeyboard"
 import FriendsListSection from "@/features/friends/sections/FriendsListSection"
 import SharedTimetableSection from "@/features/friends/sections/SharedTimetableSection"
+import LectureDetailSection from "@/features/timetable/sections/LectureDetailSection"
 import { media } from "@/styles/themes/media"
 import { useAPI } from "@/utils/api/useAPI"
 import { extractLectures, toTimetableItems } from "@/utils/timetable/timetableItems"
@@ -160,6 +162,13 @@ export default function FriendsPage() {
         requestedSemester <= SemesterEnum.WINTER
     const year = hasRequestedTerm ? requestedYear : -1
     const semester = hasRequestedTerm ? requestedSemester : SemesterEnum.SPRING
+    const hasEntryParams =
+        searchParams.has("year") ||
+        searchParams.has("semester") ||
+        searchParams.has("friendId")
+    const { query: currentSemester } = useAPI("GET", "/semesters/current", {
+        enabled: status === "success" && !hasEntryParams && !hasRequestedTerm,
+    })
     const sharedPath =
         selectedFriendId === null
             ? "/timetables/shared"
@@ -178,7 +187,8 @@ export default function FriendsPage() {
         (term) => term.year === year && term.semester === semester,
     )
     const [hoveredItem, setHoveredItem] = useState<TimetableItem | null>(null)
-    const [selectedItem, setSelectedItem] = useState<TimetableItem | null>(null)
+    const [selectedItems, setSelectedItems] = useState<TimetableItem[]>([])
+    const selectedItem = selectedItems.length === 1 ? selectedItems[0]! : null
     const hoveredLecture =
         hoveredItem?.kind === TimetableItemKind.LECTURE ? hoveredItem.data : null
     const hoveredCustomBlock =
@@ -190,6 +200,7 @@ export default function FriendsPage() {
     const activeCustomBlock = selectedCustomBlock || hoveredCustomBlock
     const activeLecture = selectedLecture || hoveredLecture
     const [friendListOpen, setFriendListOpen] = useState(false)
+    const [friendSearch, setFriendSearch] = useState("")
     const [scheduleFresh, setScheduleFresh] = useState(false)
     const timetableAreaRef = useRef<HTMLDivElement>(null)
     const detailAreaRef = useRef<HTMLDivElement>(null)
@@ -203,52 +214,41 @@ export default function FriendsPage() {
         (friendId: number | null) => {
             setFriendListOpen(false)
             setSelectedFriendId(friendId)
-            setSelectedItem(null)
+            setSelectedItems([])
         },
-        [setSelectedFriendId, setSelectedItem],
+        [setSelectedFriendId],
     )
 
     const handleSelectSemester = useCallback(
         (nextYear: number, nextSemester: SemesterEnum) => {
             setRequestedYear(nextYear)
             setRequestedSemester(nextSemester)
-            setSelectedItem(null)
+            setSelectedItems([])
         },
-        [setRequestedYear, setRequestedSemester, setSelectedItem],
+        [setRequestedYear, setRequestedSemester],
     )
 
-    const handleKeyDown = useCallback(
-        (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                setSelectedItem(null)
-            } else if (e.key === "[" || e.key === "]") {
-                const currentIndex = sharedSemesters.findIndex(
-                    (term) => term.year === year && term.semester === semester,
-                )
+    const handleChangeSemester = useCallback(
+        (direction: "previous" | "next") => {
+            const currentIndex = sharedSemesters.findIndex(
+                (term) => term.year === year && term.semester === semester,
+            )
+            if (currentIndex === -1) return
 
-                if (currentIndex === -1) return
-                const nextIndex =
-                    e.key === "["
-                        ? Math.max(0, currentIndex - 1)
-                        : Math.min(sharedSemesters.length - 1, currentIndex + 1)
-                if (nextIndex !== -1 && sharedSemesters[nextIndex]) {
-                    handleSelectSemester(
-                        sharedSemesters[nextIndex].year,
-                        sharedSemesters[nextIndex].semester,
-                    )
-                }
+            const nextIndex =
+                direction === "previous"
+                    ? Math.max(0, currentIndex - 1)
+                    : Math.min(sharedSemesters.length - 1, currentIndex + 1)
+            const next = sharedSemesters[nextIndex]
+            if (next) {
+                handleSelectSemester(next.year, next.semester)
             }
         },
         [handleSelectSemester, sharedSemesters, year, semester],
     )
 
     useEffect(() => {
-        if (
-            !searchParams.has("year") &&
-            !searchParams.has("semester") &&
-            !searchParams.has("friendId")
-        )
-            return
+        if (!hasEntryParams) return
         setRequestedYear(positiveInteger(searchParams.get("year")))
         setRequestedSemester(Number(searchParams.get("semester")))
         setSelectedFriendId(positiveInteger(searchParams.get("friendId")))
@@ -258,22 +258,24 @@ export default function FriendsPage() {
         remainingParams.delete("semester")
         remainingParams.delete("friendId")
         setSearchParams(remainingParams, { replace: true })
-    }, [searchParams, setSearchParams])
+    }, [hasEntryParams, searchParams, setSearchParams])
 
     useEffect(() => {
-        window.addEventListener("keydown", handleKeyDown)
+        if (hasEntryParams || !semestersQuery.isSuccess || hasSharedSemester) return
+        if (!hasRequestedTerm && currentSemester.isPending) return
 
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown)
-        }
-    }, [handleKeyDown])
-
-    useEffect(() => {
-        if (!semestersQuery.isSuccess || hasSharedSemester) return
-
-        const latest = sharedSemesters[0]
-        if (latest) handleSelectSemester(latest.year, latest.semester)
+        const current = hasRequestedTerm ? undefined : currentSemester.data
+        const initialTerm =
+            sharedSemesters.find(
+                (term) =>
+                    term.year === current?.year && term.semester === current.semester,
+            ) ?? sharedSemesters[0]
+        if (initialTerm) handleSelectSemester(initialTerm.year, initialTerm.semester)
     }, [
+        hasEntryParams,
+        hasRequestedTerm,
+        currentSemester.isPending,
+        currentSemester.data,
         semestersQuery.isSuccess,
         hasSharedSemester,
         sharedSemesters,
@@ -290,13 +292,17 @@ export default function FriendsPage() {
             )
                 return
             setHoveredItem(null)
-            setSelectedItem(null)
+            setSelectedItems([])
         }
         document.addEventListener("mousedown", handleClickOutside)
         return () => document.removeEventListener("mousedown", handleClickOutside)
     }, [isTablet])
 
     const friendListVisible = !isTablet || friendListOpen
+    useEffect(() => {
+        if (!friendListVisible) setFriendSearch("")
+    }, [friendListVisible])
+
     const { query: friendsQuery } = useAPI("GET", "/friends", {
         enabled: status === "success",
         refetchInterval: status === "success" && friendListVisible ? 60_000 : false,
@@ -328,6 +334,17 @@ export default function FriendsPage() {
     const showSchedule = scheduleFresh && friendsQuery.isSuccess && !friendsQuery.isError
     const selectedFriend = friendsQuery.data?.friends.find(
         ({ id }) => id === selectedFriendId,
+    )
+    const filteredFriends = useMemo(() => {
+        const friends = friendsQuery.data?.friends ?? []
+        const query = friendSearch.toLowerCase()
+        return query
+            ? friends.filter(({ name }) => name.toLowerCase().includes(query))
+            : friends
+    }, [friendsQuery.data?.friends, friendSearch])
+    const timetableOwnerIds = useMemo(
+        () => [null, ...filteredFriends.map(({ id }) => id)],
+        [filteredFriends],
     )
 
     const [syncedTerm, setSyncedTerm] = useState<{
@@ -376,9 +393,9 @@ export default function FriendsPage() {
     }, [year, semester])
 
     useEffect(() => {
-        setSelectedItem(null)
+        setSelectedItems([])
         setFriendListOpen(false)
-    }, [selectedFriendId, year, semester, location.key])
+    }, [location.key])
 
     useEffect(() => {
         if (
@@ -414,6 +431,18 @@ export default function FriendsPage() {
                 : toTimetableItems(timetableQuery.data),
         [hasSharedSemester, paramsReady, hasLoadError, timetableQuery.data],
     )
+    const { onItemSelect, searchRef } = useFriendTimetableKeyboard({
+        timetableItems,
+        selectedItems,
+        setSelectedItems,
+        userId: user?.id,
+        year,
+        semester,
+        changeSemester: handleChangeSemester,
+        timetableOwnerIds,
+        selectedFriendId,
+        selectFriend: setSelectedFriendId,
+    })
     const lectures = useMemo(() => extractLectures(timetableItems), [timetableItems])
     const overlappedLectureIds = useMemo(() => {
         if (selectedFriendId === null) return []
@@ -480,14 +509,40 @@ export default function FriendsPage() {
         )
     }
 
+    const closeDetail = () => setSelectedItems([])
+
+    const openInvite = () => {
+        setFriendListOpen(false)
+        setInviteOpen(true)
+    }
+
+    const friendList = (
+        <FriendsListSection
+            friends={filteredFriends}
+            totalCount={friendsQuery.data?.friends.length ?? 0}
+            search={friendSearch}
+            onSearch={setFriendSearch}
+            searchRef={searchRef}
+            showSchedule={showSchedule}
+            selectedFriendId={selectedFriendId}
+            onSelect={handleSelectFriend}
+            onDelete={(friend) => {
+                setFriendListOpen(false)
+                setDeletingFriend(friend)
+            }}
+            onInvite={isTablet ? undefined : openInvite}
+        />
+    )
+
     const detail = activeCustomBlock ? (
         <FriendCustomBlockDetail
             block={activeCustomBlock}
             timetableName={timetableName}
-            onClose={() => setSelectedItem(null)}
         />
     ) : activeLecture ? (
-        <FriendLectureDetail lecture={activeLecture} year={year} semester={semester} />
+        <LectureDetailSection
+            readOnlySelection={{ lecture: activeLecture, year, semester }}
+        />
     ) : (
         <FlexWrapper
             direction="column"
@@ -514,14 +569,7 @@ export default function FriendsPage() {
                             align="stretch"
                             flex="1 1 0"
                         >
-                            <FriendsListSection
-                                friends={friendsQuery.data?.friends ?? []}
-                                showSchedule={showSchedule}
-                                selectedFriendId={selectedFriendId}
-                                onSelect={handleSelectFriend}
-                                onDelete={setDeletingFriend}
-                                onInvite={() => setInviteOpen(true)}
-                            />
+                            {friendList}
                         </SidePanel>
                         {isDesktop && (
                             <DetailPanel
@@ -549,6 +597,17 @@ export default function FriendsPage() {
                             </Icon>
                             {t("friends.selectFriend")}
                         </MobileAction>
+                        <MobileAction
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={inviteOpen}
+                            onClick={openInvite}
+                        >
+                            <Icon size={18}>
+                                <ShareIcon />
+                            </Icon>
+                            {t("friends.addFriend")}
+                        </MobileAction>
                     </MobileOnly>
                     <SharedTimetableSection
                         tabs={timetableTabs}
@@ -566,14 +625,8 @@ export default function FriendsPage() {
                         hasLoadError={hasLoadError}
                         timetableItems={timetableItems}
                         overlappedLectureIds={overlappedLectureIds}
-                        selectedItem={selectedItem}
-                        onSelectItem={(item) => {
-                            setSelectedItem((prev) =>
-                                prev?.kind === item?.kind && prev?.data === item?.data
-                                    ? null
-                                    : item,
-                            )
-                        }}
+                        selectedItems={selectedItems}
+                        onSelectItem={onItemSelect}
                         onHoverItem={(item) => {
                             onHoverItem(item)
                         }}
@@ -601,43 +654,36 @@ export default function FriendsPage() {
                 title={t("friends.title")}
                 fullScreen
             >
-                <FriendsListSection
-                    friends={friendsQuery.data?.friends ?? []}
-                    showSchedule={showSchedule}
-                    selectedFriendId={selectedFriendId}
-                    onSelect={handleSelectFriend}
-                    onDelete={(friend) => {
-                        setFriendListOpen(false)
-                        setDeletingFriend(friend)
-                    }}
-                    onInvite={() => {
-                        setFriendListOpen(false)
-                        setInviteOpen(true)
-                    }}
-                />
+                {friendList}
             </Modal>
+            {isTablet && selectedLecture && (
+                <Modal
+                    ariaLabel={t("friends.lectureDetail")}
+                    isOpen
+                    onClose={closeDetail}
+                    fullScreen
+                    header={false}
+                >
+                    <LectureDetailSection
+                        readOnlySelection={{ lecture: selectedLecture, year, semester }}
+                        onMobileModalClose={closeDetail}
+                    />
+                </Modal>
+            )}
             <Modal
-                isOpen={isTablet && selectedItem !== null}
-                onClose={() => setSelectedItem(null)}
-                title={t(
-                    selectedCustomBlock
-                        ? "friends.customBlockDetail"
-                        : "friends.lectureDetail",
-                )}
+                isOpen={isTablet && selectedCustomBlock !== null}
+                onClose={closeDetail}
+                ariaLabel={t("friends.customBlockDetail")}
+                header={false}
                 fullScreen
             >
-                {selectedCustomBlock ? (
+                {selectedCustomBlock && (
                     <FriendCustomBlockDetail
                         block={selectedCustomBlock}
                         timetableName={timetableName}
+                        onClose={closeDetail}
                     />
-                ) : selectedLecture ? (
-                    <FriendLectureDetail
-                        lecture={selectedLecture}
-                        year={year}
-                        semester={semester}
-                    />
-                ) : null}
+                )}
             </Modal>
             <FriendInviteModal
                 isOpen={inviteOpen}

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /// <reference types="vite-plugin-svgr/client" />
 
 // not important, as this will be handled by env.ts

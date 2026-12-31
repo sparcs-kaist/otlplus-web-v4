@@ -4,6 +4,7 @@ import styled from "@emotion/styled"
 import { useTranslation } from "react-i18next"
 
 import type { Lecture } from "@/common/schemas/lecture"
+import { compactTimetableQuery } from "@/styles/themes/_base/variables/breakpoints"
 import { media } from "@/styles/themes/media"
 
 const CreditGrid = styled.div`
@@ -11,7 +12,7 @@ const CreditGrid = styled.div`
     grid-template-columns: 1fr 1fr;
     gap: 4px 16px;
 
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         grid-template-columns: 1fr 1fr 1fr;
         gap: 4px 8px;
     }
@@ -31,7 +32,7 @@ const CreditRow = styled.div`
         }
     }
 
-    ${media.tablet} {
+    @media ${compactTimetableQuery} {
         padding-left: 0;
     }
 `

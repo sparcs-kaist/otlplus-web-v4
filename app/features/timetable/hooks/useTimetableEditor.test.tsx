@@ -99,12 +99,10 @@ async function setup(initial: TimetableItem[] = [lecture(1), block]) {
             })
             items.push(
                 ...adds.lectureIds.map((id) => lecture(id)),
-                ...adds.customBlocks.map(
-                    (data): TimetableItem => ({
-                        kind: "custom",
-                        data: { ...data, id: ++customId },
-                    }),
-                ),
+                ...adds.customBlocks.map((data): TimetableItem => ({
+                    kind: "custom",
+                    data: { ...data, id: ++customId },
+                })),
             )
             server.set(id, items)
             return { data: detail(items) }
@@ -161,6 +159,24 @@ it("requires all PATCH groups and at least one operation", () => {
             expect(PATCHRequest.safeParse(request).success).toBe(id === 1)
         }
     }
+})
+
+it("keeps items copied from a read-only friend timetable on editor mount", async () => {
+    const copied = [lecture(7), block]
+    useTimetableUIStore.getState().setClipboard({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+
+    await setup()
+
+    expect(useTimetableUIStore.getState().clipboard).toEqual({
+        items: copied,
+        friendSource: { userId: 1, year: 2026, semester: 1 },
+    })
+
+    act(() => useUserStore.getState().setUser({ id: 2, name: "Other" }))
+    expect(useTimetableUIStore.getState().clipboard).toBeNull()
 })
 
 it("uses grouped PATCH fields and remaps custom IDs through undo and redo", async () => {

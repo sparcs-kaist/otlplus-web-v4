@@ -10,6 +10,7 @@ export const GETRequest = z.object({
     keyword: z.string().optional(),
     type: z.array(z.string()).optional(),
     department: z.array(z.number().int()).optional(),
+    departmentCode: z.array(z.string()).optional(),
     level: z.array(z.number().int()).optional(),
     year: z.number().int().optional(),
     semester: z.enum(SemesterEnum).optional(),

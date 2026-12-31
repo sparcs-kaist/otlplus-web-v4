@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 
-import { Trans } from "react-i18next"
+import styled from "@emotion/styled"
+import { Trans, useTranslation } from "react-i18next"
 import { useInView } from "react-intersection-observer"
 
 import Credits from "@/common/components/Credits"
@@ -14,11 +15,23 @@ import Typography from "@/common/primitives/Typography"
 import type { WriteReviewsSelectedLectureType } from "@/routes/write-reviews"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
 
+const NoReviewText = styled(Typography)`
+    width: 100%;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+    text-align: center;
+    word-break: keep-all;
+`
+
 interface WriteReviewsSubSectionType {
     selectedLecture: WriteReviewsSelectedLectureType | null
 }
 
 function WriteReviewsSubSection({ selectedLecture }: WriteReviewsSubSectionType) {
+    const { t } = useTranslation()
     const { query, setParams, data } = useInfiniteAPI("GET", "/reviews", {
         infinites: ["reviews"],
         initialOffset: 0,
@@ -66,7 +79,7 @@ function WriteReviewsSubSection({ selectedLecture }: WriteReviewsSubSectionType)
             <LoadingCircle />
         </FlexWrapper>
     ) : (
-        <FlexWrapper direction="column" align="stretch" gap={12}>
+        <FlexWrapper direction="column" align="stretch" gap={12} flex="1 1 auto">
             <FlexWrapper direction="column" gap={12} align="center">
                 <Typography type="NormalBold" color="Text.default">
                     <Trans
@@ -83,7 +96,7 @@ function WriteReviewsSubSection({ selectedLecture }: WriteReviewsSubSectionType)
                 />
             </FlexWrapper>
             <Line height={1} color="Line.default" />
-            <FlexWrapper direction="column" gap={12} align="stretch">
+            <FlexWrapper direction="column" gap={12} align="stretch" flex="1 1 auto">
                 <FlexWrapper direction="column" gap={0} align="center">
                     <Typography type="NormalBold" color="Text.default">
                         <Trans
@@ -92,6 +105,11 @@ function WriteReviewsSubSection({ selectedLecture }: WriteReviewsSubSectionType)
                         />
                     </Typography>
                 </FlexWrapper>
+                {query.isSuccess && data?.reviews.length === 0 && (
+                    <NoReviewText type="Bigger" color="Text.placeholder" role="status">
+                        {t("common.review.empty")}
+                    </NoReviewText>
+                )}
                 {data?.reviews.map((review) => (
                     <ReviewBlock review={review} key={review.id} />
                 ))}

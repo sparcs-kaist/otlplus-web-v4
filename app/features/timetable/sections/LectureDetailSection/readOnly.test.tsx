@@ -1,22 +1,18 @@
-import { MemoryRouter, useLocation } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { OverlapFriend } from "@/common/schemas/friend"
 import type { Lecture } from "@/common/schemas/lecture"
-import LectureInfoSubsection from "@/features/timetable/sections/LectureDetailSection/LectureInfoSubsection"
 import { useTimetableUIStore } from "@/features/timetable/store/useTimetableUIStore"
 import { act, fireEvent, render, screen, within } from "@/test/test-utils"
 import { useAPI } from "@/utils/api/useAPI"
 import { useInfiniteAPI } from "@/utils/api/useInfiniteAPI"
 
-import FriendLectureDetail from "./FriendLectureDetail"
+import LectureDetailSection from "."
+import LectureInfoSubsection from "./LectureInfoSubsection"
 
 vi.mock("@/utils/api/useAPI", () => ({ useAPI: vi.fn() }))
 vi.mock("@/utils/api/useInfiniteAPI", () => ({ useInfiniteAPI: vi.fn() }))
-vi.mock("react-router", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("react-router")>()),
-    useNavigate: (await import("react-router-dom")).useNavigate,
-}))
 vi.mock("react-intersection-observer", () => ({
     useInView: () => ({ ref: vi.fn(), inView: false }),
 }))
@@ -118,7 +114,13 @@ describe("friend lecture details", () => {
     const renderDetail = (selectedLecture = lecture) =>
         render(
             <MemoryRouter>
-                <FriendLectureDetail lecture={selectedLecture} year={2025} semester={3} />
+                <LectureDetailSection
+                    readOnlySelection={{
+                        lecture: selectedLecture,
+                        year: 2025,
+                        semester: 3,
+                    }}
+                />
                 <LocationProbe />
             </MemoryRouter>,
         )

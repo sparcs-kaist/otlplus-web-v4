@@ -1,8 +1,8 @@
-import type { Breadcrumb, ErrorEvent, init } from "@sentry/react"
+import type { Breadcrumb, ErrorEvent, init, withStaticSpan } from "@sentry/react"
 
 type SentryOptions = Parameters<typeof init>[0]
 type TransactionEvent = Parameters<NonNullable<SentryOptions["beforeSendTransaction"]>>[0]
-type SpanJSON = Parameters<NonNullable<SentryOptions["beforeSendSpan"]>>[0]
+type SpanJSON = Parameters<Parameters<typeof withStaticSpan>[0]>[0]
 type ExceptionValue = NonNullable<NonNullable<ErrorEvent["exception"]>["values"]>[number]
 type ExceptionStacktrace = ExceptionValue["stacktrace"]
 

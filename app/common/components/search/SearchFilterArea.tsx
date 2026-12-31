@@ -1,18 +1,27 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
+import { useTheme } from "@emotion/react"
 import styled from "@emotion/styled"
+import InfoOutlined from "@mui/icons-material/InfoOutlined"
 import { useTranslation } from "react-i18next"
 
 import FlexWrapper from "@/common/primitives/FlexWrapper"
+import Icon from "@/common/primitives/Icon"
+import Tooltip from "@/common/primitives/Tooltip"
 import Typography from "@/common/primitives/Typography"
 import { type TimeBlock } from "@/common/schemas/timeblock"
+import { useAPI } from "@/utils/api/useAPI"
 import OptionChipGrid from "@/utils/search/generateChips"
 import {
     getDepartmentOptions,
     getLevelOptions,
     getTermOptions,
     getTypeOptions,
+    prioritizeDepartmentOptions,
+    remapDepartmentSelection,
+    resolveDepartmentPriorityCodes,
 } from "@/utils/search/searchOptions"
+import useUserStore from "@/utils/zustand/useUserStore"
 
 import TimeFilterArea from "./TimeFilterArea"
 
@@ -123,6 +132,41 @@ function SearchFilterArea<ops extends readonly SearchOptions[]>({
     onResetTriggerComplete,
 }: SearchFilterAreaProps<ops>) {
     const { t } = useTranslation()
+    const theme = useTheme()
+    const user = useUserStore((state) => state.user)
+    const { query: departmentOptionsQuery } = useAPI("GET", "/department-options", {
+        enabled: user !== null && options.includes("department"),
+    })
+    const departmentPriorityCodes = useMemo(() => {
+        const departments = [
+            ...(user?.majorDepartments ?? []),
+            ...(user?.interestedDepartments ?? []),
+        ]
+
+        return resolveDepartmentPriorityCodes(
+            departments,
+            departmentOptionsQuery.data?.departments ?? [],
+        )
+    }, [
+        departmentOptionsQuery.data?.departments,
+        user?.interestedDepartments,
+        user?.majorDepartments,
+    ])
+
+    const chipsDetail = useMemo(
+        () => ({
+            ...ChipsDetail,
+            department: prioritizeDepartmentOptions(
+                ChipsDetail.department,
+                departmentPriorityCodes,
+            ),
+        }),
+        [departmentPriorityCodes],
+    )
+    const previousDepartmentOptions = useRef(chipsDetail.department)
+    const departmentOrderChanged = previousDepartmentOptions.current.some(
+        ([code], index) => chipsDetail.department[index]?.[0] !== code,
+    )
 
     const optionsSet = new Set<ops[number]>(options)
     function isOptions(option: SearchOptions): option is ops[number] {
@@ -141,7 +185,7 @@ function SearchFilterArea<ops extends readonly SearchOptions[]>({
         options
             .filter((x): x is keyof typeof ChipsDetail => x in ChipsDetail)
             .forEach((key: keyof typeof ChipsDetail) => {
-                const len = ChipsDetail[key].length
+                const len = chipsDetail[key].length
 
                 if (isSingleSelectOption(key)) result[key] = null
                 else
@@ -158,7 +202,7 @@ function SearchFilterArea<ops extends readonly SearchOptions[]>({
 
         ;(Object.keys(src) as Array<keyof ChosenListType>).forEach(
             (key: SearchOptionsChips) => {
-                const detail = SearchOptionsChipsDetail[key]
+                const detail = chipsDetail[key]
 
                 if (isSingleSelectOption(key)) {
                     if (src[key] == null) result[key] = null
@@ -236,6 +280,27 @@ function SearchFilterArea<ops extends readonly SearchOptions[]>({
     }
 
     useEffect(() => {
+        if (!departmentOrderChanged) return
+
+        const previousOptions = previousDepartmentOptions.current
+        previousDepartmentOptions.current = chipsDetail.department
+        setChosenList((previous) => {
+            if (!Array.isArray(previous.department)) return previous
+
+            return {
+                ...previous,
+                department: remapDepartmentSelection(
+                    previousOptions,
+                    chipsDetail.department,
+                    previous.department,
+                ),
+            } as ChosenListType
+        })
+    }, [chipsDetail.department, departmentOrderChanged])
+
+    useEffect(() => {
+        if (departmentOrderChanged) return
+
         const chipsList = makeSelectedOptions(chosenList)
         const time = { time: timeFilter }
 
@@ -263,15 +328,31 @@ function SearchFilterArea<ops extends readonly SearchOptions[]>({
         <SearchFilterAreaWrapper direction="column" align="stretch" gap={12}>
             {options.map((option) => (
                 <FlexWrapper direction="column" gap={6} key={option} flex="1 1 auto">
-                    <Typography type="NormalBold" color="Text.default">
-                        {t(`common.search.${option}`)}
-                    </Typography>
+                    <FlexWrapper direction="row" align="center" gap={4}>
+                        <Typography type="NormalBold" color="Text.default">
+                            {t(`common.search.${option}`)}
+                        </Typography>
+                        {option === "department" && user !== null && (
+                            <Tooltip title={t("common.search.departmentPriorityHelp")}>
+                                <span
+                                    role="img"
+                                    aria-label={t("common.search.departmentPriorityHelp")}
+                                    tabIndex={0}
+                                    style={{ display: "inline-flex" }}
+                                >
+                                    <Icon size={14} color={theme.colors.Text.default}>
+                                        <InfoOutlined />
+                                    </Icon>
+                                </span>
+                            </Tooltip>
+                        )}
+                    </FlexWrapper>
                     <FlexWrapper direction="column" gap={0} style={{ width: "100%" }}>
                         {(() => {
                             if (hasKey(chosenList, option) && option in chosenList)
                                 return (
                                     <OptionChipGrid
-                                        nameList={ChipsDetail[option].map((x) => x[1])}
+                                        nameList={chipsDetail[option].map((x) => x[1])}
                                         chosenList={chosenList[option]}
                                         handleOptionClick={(idx) => {
                                             handleOptionClick(idx, option)

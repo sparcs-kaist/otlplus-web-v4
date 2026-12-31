@@ -13,9 +13,7 @@ import Typography from "@/common/primitives/Typography"
 import type { Lecture } from "@/common/schemas/lecture"
 import type { TimetableItem } from "@/common/schemas/timetableItem"
 import isLectureAddDisabled from "@/features/timetable/utils/isLectureAddDisabled"
-import { media } from "@/styles/themes/media"
 import { timetableItemsOverlap } from "@/utils/timetable/timetableItems"
-import useIsDevice from "@/utils/useIsDevice"
 import useUserStore from "@/utils/zustand/useUserStore"
 
 import LectureAddButton from "./LectureAddButton"
@@ -67,14 +65,6 @@ const LectureItemWrapper = styled.div<{ lectureId: number }>`
     &[data-is-selected="true"] {
         background-color: ${({ theme }) => theme.colors.Background.Block.dark};
     }
-
-    ${media.tablet} {
-        &:hover,
-        &[data-is-hovered="true"],
-        &[data-is-selected="true"] {
-            background-color: ${({ theme }) => theme.colors.Background.Block.dark};
-        }
-    }
 `
 
 const Divider = styled.div`
@@ -85,6 +75,7 @@ const Divider = styled.div`
 `
 
 interface LectureListBlockProps {
+    compact: boolean
     course: GETLecturesResponse["courses"][number]
     wishlist: number[]
     currentTimetableId: number | null
@@ -100,6 +91,7 @@ interface LectureListBlockProps {
 }
 
 const LectureListBlock: React.FC<LectureListBlockProps> = ({
+    compact,
     course,
     wishlist,
     currentTimetableId,
@@ -115,7 +107,6 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
 }) => {
     const { status } = useUserStore()
     const theme = useTheme()
-    const isTablet = useIsDevice("tablet")
 
     const wrapperRef = React.useRef<HTMLDivElement>(null)
 
@@ -196,7 +187,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                             lectureId={lecture.id}
                         >
                             <FlexWrapper direction="column" gap={0}>
-                                {isTablet && isHovered && (
+                                {compact && isHovered && (
                                     <Typography
                                         type="Small"
                                         color="Text.placeholder"
@@ -220,7 +211,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                         {formatProfessorName(lecture.professors)}
                                     </Typography>
                                 </FlexWrapper>
-                                {isTablet && isHovered && (
+                                {compact && isHovered && (
                                     <Typography
                                         type="Small"
                                         color="Text.placeholder"
@@ -237,7 +228,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                 gap={6}
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                {!isTablet &&
+                                {!compact &&
                                     status === "success" &&
                                     (wish ? (
                                         <Icon
@@ -260,13 +251,13 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                             <FavoriteBorderIcon />
                                         </Icon>
                                     ))}
-                                {(!isTablet || isHovered) && (
+                                {(!compact || isHovered) && (
                                     <LectureAddButton
                                         ariaLabel={t("timetable.addToTimetable")}
                                         color={theme.colors.Text.default}
                                         disabled={addDisabled}
                                         onClick={() => handleAddToTimetable(lecture)}
-                                        size={isTablet ? 30 : 15}
+                                        size={compact ? 30 : 15}
                                         title={
                                             currentTimetableId == null &&
                                             status === "success"
@@ -290,6 +281,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
 export default memo(LectureListBlock, (prev, next) => {
     // Basic props comparison
     if (
+        prev.compact !== next.compact ||
         prev.course !== next.course ||
         prev.wishlist !== next.wishlist || // Assuming array ref changes if content changes, or use deep compare if necessary (usually ref change from state)
         prev.currentTimetableId !== next.currentTimetableId ||

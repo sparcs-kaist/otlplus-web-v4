@@ -100,7 +100,15 @@ const savedTimetables = [
 ]
 const academicLecture = lecture(80, "봄 학사 수업", [0], 600, 690)
 
-async function setup(page: Page, language = "ko") {
+async function setup(
+    page: Page,
+    language = "ko",
+    sharedSemesters = [
+        { year: 2026, semester: 3 },
+        { year: 2026, semester: 1 },
+        { year: 2025, semester: 3 },
+    ],
+) {
     await page.addInitScript(
         (value) => localStorage.setItem("i18nextLng", value),
         language,
@@ -122,13 +130,7 @@ async function setup(page: Page, language = "ko") {
                 interestedDepartments: [],
             }
         } else if (path.endsWith("/timetables/shared/semesters")) {
-            json = {
-                semesters: [
-                    { year: 2026, semester: 3 },
-                    { year: 2026, semester: 1 },
-                    { year: 2025, semester: 3 },
-                ],
-            }
+            json = { semesters: sharedSemesters }
         } else if (path === "/api/v2/semesters") {
             json = {
                 semesters: [
@@ -140,6 +142,8 @@ async function setup(page: Page, language = "ko") {
         } else if (path === "/api/v2/semesters/current") json = semester
         else if (path === "/api/v2/friends") {
             json = { friends, checkedAt: new Date().toISOString() }
+        } else if (path === "/api/v2/friends/code") {
+            json = { code: "ACD347" }
         } else if (path === "/api/users/1/timetables") {
             // Private saved lectures must not affect shared-timetable overlaps.
             json = [{ id: 1, lectures: [{ id: 9 }, { id: 10 }] }]
@@ -152,6 +156,9 @@ async function setup(page: Page, language = "ko") {
             path === "/api/v2/timetables/shared" ||
             /^\/api\/v2\/friends\/\d+\/timetables\/shared$/.test(path)
         ) {
+            const owner = friends.find(
+                ({ id }) => path === `/api/v2/friends/${id}/timetables/shared`,
+            )
             json =
                 year === 2025
                     ? {
@@ -176,7 +183,7 @@ async function setup(page: Page, language = "ko") {
                       : {
                             timetableType: "timetable",
                             timetableId: 42,
-                            name: "공유 시간표",
+                            name: owner ? `${owner.name} 공유 시간표` : "공유 시간표",
                             year,
                             semester: term,
                             lectures:
@@ -266,6 +273,24 @@ async function expectSeparateLabelAndTitle(tile: Locator) {
     )
 }
 
+test("the mouse wheel scrolls semester tabs horizontally without switching terms", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1200, height: 800 })
+    await setup(
+        page,
+        "ko",
+        Array.from({ length: 12 }, (_, index) => ({ year: 2026 - index, semester: 3 })),
+    )
+    const tabs = page.getByRole("tablist")
+    await tabs.hover()
+    await page.mouse.wheel(0, 300)
+    await expect.poll(() => tabs.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    await page.mouse.wheel(0, -300)
+    await expect.poll(() => tabs.evaluate((el) => el.scrollLeft)).toBe(0)
+    await expect(page.getByRole("tab", { selected: true })).toHaveText("2026 가을학기")
+})
+
 test("semester tabs open one shared timetable per term and fall back to academic enrollment", async ({
     page,
 }) => {
@@ -330,6 +355,56 @@ for (const width of [390, 1440]) {
         })
     })
 }
+
+test("shortcut help pauses friend navigation until closed", async ({ page }) => {
+    await setup(page)
+    await page.getByRole("button", { name: "키보드 단축키" }).click()
+    await expect(page.getByRole("dialog", { name: "키보드 단축키" })).toBeVisible()
+    await page.keyboard.press("ArrowUp")
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("김희진")
+    await page.keyboard.press("ArrowUp")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("내 시간표")
+})
+
+test("arrow keys cycle through my timetable and visible search results", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 740 })
+    await setup(page)
+    const search = page.getByRole("textbox", { name: "검색", exact: true })
+    await search.focus()
+    await page.keyboard.press("ArrowUp")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("내 시간표")
+    await page.keyboard.press("ArrowDown")
+    await expect(page.getByRole("tablist")).toHaveAccessibleName("김희진")
+    await expect(search).toBeFocused()
+    await search.fill("수")
+
+    const move = async (key: "ArrowUp" | "ArrowDown", name: string) => {
+        await page.keyboard.press(key)
+        await expect(search).toHaveValue("수")
+        await expect(page.getByRole("tablist")).toHaveAccessibleName(name)
+        const row = page.getByRole("button", { name: new RegExp(`^${name}`) })
+        const own = name === "내 시간표"
+        await expect(row).toHaveAttribute(own ? "aria-pressed" : "aria-current", "true")
+        await expect(row).toBeInViewport({ ratio: 0.99 })
+        const title = own ? "공유 시간표" : `${name} 공유 시간표`
+        await expect(page.getByText(title, { exact: true })).toBeVisible()
+    }
+
+    for (const focused of [true, false]) {
+        if (!focused) await page.getByRole("heading", { name: /친구 목록/ }).click()
+        await move("ArrowDown", "내 시간표")
+        await move("ArrowDown", "김교수")
+        await move("ArrowDown", "박지수")
+        await move("ArrowUp", "김교수")
+        await move("ArrowUp", "내 시간표")
+        await move("ArrowUp", "정민수")
+        if (focused) await expect(search).toBeFocused()
+        else await expect(search).not.toBeFocused()
+    }
+})
 
 test("desktop matches the friends layout and exact-lecture overlap treatment", async ({
     page,
@@ -430,9 +505,24 @@ for (const viewport of [
         })
         const sharedTile = page.locator("[data-lecture-id='7'] .lecture-tile").first()
         await expectSeparateLabelAndTitle(sharedTile)
-        await page.getByRole("button", { name: "친구 선택", exact: true }).click()
+        const select = page.getByRole("button", { name: "친구 선택", exact: true })
+        const addFriend = page.getByRole("button", { name: "친구 추가", exact: true })
+        await expect(addFriend).toBeVisible()
+        const left = await select.boundingBox()
+        const right = await addFriend.boundingBox()
+        expect(right!.y).toBe(left!.y)
+        expect(right!.width).toBeCloseTo(left!.width, 0)
+        expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width)
+        await addFriend.click()
+        const invite = page.getByRole("dialog", { name: "시간표 친구 초대" })
+        await expect(invite).toContainText("내 친구 코드: ACD347")
+        await invite.getByRole("button", { name: "닫기", exact: true }).click()
+        await select.click()
         const friendDialog = page.getByRole("dialog", { name: "친구 시간표" })
         await expect(friendDialog).toBeVisible()
+        await expect(
+            friendDialog.getByRole("button", { name: "친구 추가 링크 복사" }),
+        ).toHaveCount(0)
         const scheduleIcons = friendDialog.getByRole("img", {
             name: "수업중",
             exact: true,
@@ -452,8 +542,11 @@ for (const viewport of [
         ).toBeVisible()
         await page.getByRole("tab", { name: "2026 가을학기" }).click()
         await page.locator("[data-lecture-id='7'] .lecture-tile").first().click()
-        const lectureDialog = page.getByRole("dialog", { name: "겹강 확인" })
+        const lectureDialog = page.getByRole("dialog", { name: "과목 상세" })
         await expect(lectureDialog).toBeVisible()
+        await expect(lectureDialog.getByText("과목 상세", { exact: true })).toHaveCount(0)
+        await lectureDialog.getByRole("button", { name: "닫기", exact: true }).focus()
+        await page.keyboard.press("ArrowUp")
         await expect(lectureDialog.getByText("CS206 (A)", { exact: true })).toBeVisible()
         await expect(
             lectureDialog.getByText("기본 개념부터", { exact: false }),
@@ -463,9 +556,11 @@ for (const viewport of [
             path: `${screenshotDirectory}/${viewport.name}-detail.png`,
         })
         await lectureDialog.getByRole("button", { name: "닫기", exact: true }).click()
+        await expect(page.getByRole("tablist")).toHaveAccessibleName("김교수")
         await page.locator(".custom-block-tile").first().click()
         const customDialog = page.getByRole("dialog", { name: "일정 상세" })
         await expect(customDialog).toBeVisible()
+        await expect(customDialog.getByText("일정 상세", { exact: true })).toHaveCount(0)
         await expect(customDialog).toContainText("학술문화관 2층")
         await expect(customDialog.getByRole("textbox")).toHaveCount(0)
         await customDialog.getByRole("button", { name: "닫기", exact: true }).click()
@@ -519,7 +614,7 @@ for (const viewport of [
             await unsharedTile.click()
             if (viewport.name === "mobile") {
                 await expect(
-                    page.getByRole("dialog", { name: "Classmates" }),
+                    page.getByRole("dialog", { name: "Lecture details" }),
                 ).toBeVisible()
                 await page.keyboard.press("Escape")
             }

@@ -15,6 +15,8 @@ export const timetable = {
     temporaryTimetable: "시간표",
     examTimetable: "시험시간표",
     addLectureConflict: "기존 강의나 커스텀 블록과 시간이 겹칩니다.",
+    pasteSemesterMismatch:
+        "강의는 같은 학기에만 붙여넣을 수 있습니다. {{year}}년 {{semester}}학기로 이동한 뒤 다시 붙여넣어 주세요.",
     pasteLectureConflict:
         "시간이 겹치는 일정이 있습니다. 겹치는 기존 강의·커스텀 블록을 지우고 붙여넣으시겠습니까?",
     myTimeTableLectureAddWarning: "내 시간표에는 강의를 추가할 수 없습니다.",
@@ -29,6 +31,7 @@ export const timetable = {
     competitionRate: "경쟁률",
     noTimeInfo: "시간 정보 없음",
     numSelected: "개 과목 선택됨",
+    noTitle: "이름 없음",
     shortcuts: {
         modalTitle: "단축키 안내",
         lectureSection: "강의·커스텀 블록 편집",
