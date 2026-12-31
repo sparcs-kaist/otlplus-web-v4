@@ -57,8 +57,9 @@ function setup(currentTimetableId: number | null) {
 describe("LectureListBlock add button", () => {
     afterEach(() => useUserStore.setState(useUserStore.getInitialState()))
 
-    it("stays clickable in the academic timetable so the warning can be shown", () => {
+    it("looks dimmed but stays clickable for the academic timetable warning", () => {
         const { button, handleAddToTimetable } = setup(null)
+        expect(button).toHaveStyle({ opacity: "0.3", cursor: "pointer" })
         fireEvent.click(button)
         expect(handleAddToTimetable).toHaveBeenCalledWith(lecture)
     })
