@@ -38,6 +38,10 @@ const TIMES24 = Array.from(
 const TIMES = TIMES24.map((time) => (time % 12 || 12).toString())
 
 const SLOT_COUNT = (TIMES.length - 1) * 2
+const slotMinute = (index: number) => TIME_BEGIN * 60 + index * 30
+
+// The overlay has one invisible row per minute after the weekday header.
+const gridRow = (minute: number) => minute - TIME_BEGIN * 60 + 2
 
 const DAYS = [
     "monday",
@@ -241,11 +245,7 @@ const MemoizedLectureTiles = memo(
 )
 
 interface OverlapTileProps {
-    overlaps: {
-        day: WeekdayEnum
-        begin: number
-        end: number
-    }[]
+    overlaps: TimeBlock[]
 }
 
 const OverlapTileWrapper = styled.div`
@@ -269,19 +269,16 @@ const MemoizedOverlapTiles = memo(({ overlaps }: OverlapTileProps) => {
 
 function validTime(time: TimeBlock | null, displayedDayCount: 5 | 7) {
     if (!time) return false
-    const begin = time.begin / 60 - TIME_BEGIN
-    const end = time.end / 60 - TIME_BEGIN
-
-    const { day } = time
+    const { day, begin, end } = time
 
     return (
         WeekdayEnum.Mon <= day &&
         day < displayedDayCount &&
-        begin >= 0 &&
-        end <= TIME_END - TIME_BEGIN &&
-        end - begin >= 0.5 &&
-        time.begin % 30 === 0 &&
-        time.end % 30 === 0
+        begin >= TIME_BEGIN * 60 &&
+        end <= TIME_END * 60 &&
+        end > begin &&
+        Number.isInteger(begin) &&
+        Number.isInteger(end)
     )
 }
 
@@ -573,25 +570,24 @@ function CustomTimeTableGrid({
 
     const overlaps = useMemo(() => {
         if (!needItemInteraction || ghostLectures.length === 0) return []
-        const intervals: { day: WeekdayEnum; begin: number; end: number }[] = []
-        const times = timetableItems.flatMap(getTimetableItemTimes)
+        const intervals: TimeBlock[] = []
+        const times = timetableItems
+            .flatMap(getTimetableItemTimes)
+            .filter((time) => validTime(time, displayedDayCount))
         for (const ghostLecture of ghostLectures) {
             for (const ghost of ghostLecture.classes) {
+                if (!validTime(ghost, displayedDayCount)) continue
                 for (const time of times) {
                     const begin = Math.max(ghost.begin, time.begin)
                     const end = Math.min(ghost.end, time.end)
                     if (ghost.day === time.day && begin < end) {
-                        intervals.push({
-                            day: ghost.day,
-                            begin: (begin / 60 - TIME_BEGIN) * 2,
-                            end: (end / 60 - TIME_BEGIN) * 2,
-                        })
+                        intervals.push({ day: ghost.day, begin, end })
                     }
                 }
             }
         }
         return intervals
-    }, [ghostLectures, timetableItems, needItemInteraction])
+    }, [ghostLectures, timetableItems, needItemInteraction, displayedDayCount])
 
     const hasOverflow =
         overflowLectures.some(
@@ -606,10 +602,13 @@ function CustomTimeTableGrid({
         const timeIdx = parseInt(target.getAttribute("data-time-idx") || "", 10)
         const dayIdx = parseInt(target.getAttribute("data-day-idx") || "", 10)
         if (timeIdx == null || dayIdx == null) return
-        const startRow = timeIdx + 2
+        const startRow = gridRow(slotMinute(timeIdx))
         overlayRef.current?.style.setProperty("--hover-day", (dayIdx + 1).toString())
         overlayRef.current?.style.setProperty("--hover-start", startRow.toString())
-        overlayRef.current?.style.setProperty("--hover-end", (startRow + 1).toString())
+        overlayRef.current?.style.setProperty(
+            "--hover-end",
+            gridRow(slotMinute(timeIdx + 1)).toString(),
+        )
         overlayRef.current?.setAttribute("data-is-dragging", "true")
         backgroundRef.current?.setAttribute("data-is-dragging", "true")
         draggingRef.current = true
@@ -628,8 +627,8 @@ function CustomTimeTableGrid({
         const end = timeIdx
         const minIdx = Math.min(start, end)
         const maxIdx = Math.max(start, end)
-        const rowStart = minIdx + 2
-        const rowEnd = maxIdx + 3
+        const rowStart = gridRow(slotMinute(minIdx))
+        const rowEnd = gridRow(slotMinute(maxIdx + 1))
         overlayRef.current?.style.setProperty("--hover-start", rowStart.toString())
         overlayRef.current?.style.setProperty("--hover-end", rowEnd.toString())
         timeRef.current = [minIdx, maxIdx + 1]
@@ -642,8 +641,8 @@ function CustomTimeTableGrid({
         if (isDraggedRange && timeRef.current && dayRef.current !== null)
             setTimeFilter?.({
                 day: dayRef.current,
-                begin: (TIME_BEGIN + timeRef.current[0] * 0.5) * 60,
-                end: (TIME_BEGIN + timeRef.current[1] * 0.5) * 60,
+                begin: slotMinute(timeRef.current[0]),
+                end: slotMinute(timeRef.current[1]),
             })
 
         if (isCustomBlockSectionOpen) {
@@ -901,9 +900,9 @@ function CustomTimeTableGrid({
                         </BackgroundGrid>
                         <OverlayGrid
                             columns={`repeat(${displayedDayCount}, ${cellWidth || "1fr"})`}
-                            rows={`${HEADER_HEIGHT}px repeat(${SLOT_COUNT}, 1fr)`}
+                            rows={`${HEADER_HEIGHT}px repeat(${(TIME_END - TIME_BEGIN) * 60}, minmax(0, 1fr))`}
                             flow="column"
-                            gap={`${LINE_HEIGHT}px ${ROW_GAP}px`}
+                            gap={`0px ${ROW_GAP}px`}
                             alignItems="stretch"
                             justifyItems="stretch"
                             padding={`0 0 ${HEADER_HEIGHT * (1 - HEADER_CALIBRATION)}px 0`}
@@ -921,8 +920,12 @@ function CustomTimeTableGrid({
                                             style={{
                                                 display: "flex",
                                                 opacity: 0.5,
+                                                padding:
+                                                    time.end - time.begin < 30
+                                                        ? 0
+                                                        : undefined,
                                                 gridColumn: time.day + 1,
-                                                gridRow: `${(time.begin / 60 - TIME_BEGIN) * 2 + 2} / ${(time.end / 60 - TIME_BEGIN) * 2 + 2}`,
+                                                gridRow: `${gridRow(time.begin)} / ${gridRow(time.end)}`,
                                             }}
                                         />
                                     ))}

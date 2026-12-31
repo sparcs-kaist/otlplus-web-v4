@@ -61,7 +61,7 @@ describe("unified timetable item reads", () => {
         ).toBe(false)
     })
 
-    it("renders each slot once, including weekend/exact-minute overflow, without editing controls", () => {
+    it("renders each slot once, including weekend overflow, without editing controls", () => {
         const onItemSelect = vi.fn()
         const lectureItem: TimetableItem = { kind: "lecture", data: lecture }
         const customItem: TimetableItem = { kind: "custom", data: block }
@@ -435,7 +435,106 @@ describe("unified timetable item reads", () => {
         expect(container.querySelectorAll("[data-friend-overlap]")).toHaveLength(0)
     })
 
-    it("shows weekend lecture and custom slots in a seven-day grid while keeping exact-minute slots in overflow", () => {
+    it("places 75-minute lectures on the grid even when a class has no room", () => {
+        const room = {
+            buildingCode: "E11",
+            buildingName: "(E11)창의학습관",
+            roomName: "(304호)강의실",
+        }
+        const classes = [
+            { ...room, day: 0, begin: 780, end: 855 },
+            { ...room, day: 2, begin: 780, end: 855 },
+            {
+                buildingCode: "",
+                buildingName: "()",
+                roomName: "",
+                day: 4,
+                begin: 600,
+                end: 660,
+            },
+        ]
+        const { container } = render(
+            <CustomTimeTableGrid
+                timetableItems={[{ kind: "lecture", data: { ...lecture, classes } }]}
+            />,
+        )
+        const grid = container.querySelector(".timetable-grid-wrapper")!
+        expect(grid.querySelectorAll(".lecture-tile")).toHaveLength(3)
+        expect(grid.querySelector('[data-class-time="780"]')).toHaveStyle({
+            gridColumn: "1",
+            gridRow: "302 / 377",
+        })
+        expect(grid.querySelector('[data-class-time="3660"]')).toHaveStyle({
+            gridColumn: "3",
+            gridRow: "302 / 377",
+        })
+        expect(grid.querySelector('[data-class-time="6360"]')).toHaveStyle({
+            gridColumn: "5",
+            gridRow: "122 / 182",
+        })
+        expect(container.querySelector(".overflow-grid-wrapper")).not.toHaveClass(
+            "has-overflow",
+        )
+    })
+
+    it("aligns blocks, drafts, and lecture previews to the exact minute", () => {
+        const time = { day: 0, begin: 857, end: 888 }
+        const { container } = render(
+            <CustomTimeTableGrid
+                timetableItems={[{ kind: "custom", data: { ...block, times: [time] } }]}
+                hoveredItems={[
+                    {
+                        kind: "lecture",
+                        data: {
+                            ...lecture,
+                            classes: [
+                                { ...lecture.classes[0]!, ...time, begin: 861, end: 901 },
+                            ],
+                        },
+                    },
+                ]}
+                isCustomBlockSectionOpen
+                customBlockDraftTimes={[time]}
+            />,
+        )
+        const grid = container.querySelector(".timetable-grid-wrapper")!
+        expect(grid.querySelector('[data-custom-block-id="7"]')).toHaveStyle({
+            gridRow: "379 / 410",
+        })
+        expect(grid.querySelector(".custom-block-draft-time")).toHaveStyle({
+            gridRow: "379 / 410",
+        })
+        expect(grid.querySelector('[data-ghost] [data-class-time="861"]')).toHaveStyle({
+            gridRow: "383 / 423",
+        })
+        expect(grid.querySelector(".overlap-tile")).toHaveStyle({ gridRow: "383 / 410" })
+    })
+
+    it("renders one-minute blocks at the grid boundaries, keeping out-of-range times below", () => {
+        const times = [
+            { day: 0, begin: 479, end: 480 },
+            { day: 0, begin: 480, end: 481 },
+            { day: 0, begin: 1439, end: 1440 },
+        ]
+        const { container } = render(
+            <CustomTimeTableGrid
+                timetableItems={[{ kind: "custom", data: { ...block, times } }]}
+            />,
+        )
+        const grid = container.querySelector(".timetable-grid-wrapper")!
+        expect(grid.querySelectorAll(".background-grid-block")).toHaveLength(5 * 32)
+        expect(grid.querySelector('[data-class-time="480"]')).toHaveStyle({
+            gridRow: "2 / 3",
+        })
+        expect(grid.querySelector('[data-class-time="1439"]')).toHaveStyle({
+            gridRow: "961 / 962",
+        })
+        expect(
+            container.querySelector('.overflow-grid-wrapper [data-class-time="479"]'),
+        ).toBeInTheDocument()
+    })
+
+    it("shows weekend lectures and exact-minute blocks only in a seven-day grid", () => {
         const weekendLecture = {
             ...lecture,
             classes: [
@@ -463,15 +562,14 @@ describe("unified timetable item reads", () => {
         expect(screen.getByText("common.days.sunday")).toBeInTheDocument()
         expect(mainGrid.querySelectorAll(".background-grid-block")).toHaveLength(7 * 32)
         expect(mainGrid.querySelectorAll(".lecture-tile")).toHaveLength(2)
-        expect(mainGrid.querySelectorAll(".custom-block-tile")).toHaveLength(1)
-        expect(mainGrid.querySelector('[data-custom-block-id="7"]')).toHaveStyle({
-            gridColumn: "7",
-        })
-        expect(overflowGrid.querySelectorAll(".lecture-tile")).toHaveLength(0)
-        expect(overflowGrid.querySelectorAll(".custom-block-tile")).toHaveLength(1)
-        expect(overflowGrid.querySelector('[data-custom-block-id="7"]')).toHaveStyle({
+        expect(mainGrid.querySelectorAll(".custom-block-tile")).toHaveLength(2)
+        expect(mainGrid.querySelector('[data-class-time="7835"]')).toHaveStyle({
             gridColumn: "6",
+            gridRow: "157 / 217",
         })
+        expect(
+            overflowGrid.querySelectorAll(".lecture-tile, .custom-block-tile"),
+        ).toHaveLength(0)
 
         rerender(<CustomTimeTableGrid timetableItems={timetableItems} />)
         expect(screen.queryByText("common.days.saturday")).not.toBeInTheDocument()
@@ -514,6 +612,9 @@ describe("unified timetable item reads", () => {
 
             fireEvent.pointerDown(grid, { clientX: 10, clientY: 10 })
             fireEvent.pointerMove(grid, { clientX: 20, clientY: 20 })
+            const overlay = grid.nextElementSibling as HTMLElement
+            expect(overlay.style.getPropertyValue("--hover-start")).toBe("122")
+            expect(overlay.style.getPropertyValue("--hover-end")).toBe("182")
             fireEvent.pointerUp(grid, { clientX: 20, clientY: 20 })
             expect(setTimeFilter).toHaveBeenCalledExactlyOnceWith({
                 day: 1,
