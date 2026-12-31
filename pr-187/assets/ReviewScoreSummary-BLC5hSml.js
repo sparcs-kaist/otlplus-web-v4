@@ -1,0 +1,8 @@
+(function(){try{var e=typeof globalThis<`u`?globalThis:typeof window<`u`?window:typeof global<`u`?global:typeof self<`u`?self:{};e.SENTRY_RELEASE={id:`69862d8433116974b0dada7024e28cc8d3ce2c15`};var t=new e.Error().stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]=`9c74a17e-fd8c-4000-9fc3-d998d5b50b9e`,e._sentryDebugIdIdentifier=`sentry-dbid-9c74a17e-fd8c-4000-9fc3-d998d5b50b9e`)}catch{}})();import{dt as e,t}from"./jsx-runtime-Bzz0LKvF.js";import{D as n,m as r}from"./useAPI-Dgwnnmyx.js";import{n as i,r as a}from"./emotion-react-jsx-runtime.browser.esm-DkP2LYNc.js";import{n as o,t as s}from"./FlexWrapper-42oeacar.js";import{t as c}from"./Typography-DlYfpfLi.js";var l=e(t(),1),u=n(l.jsx(`path`,{d:`M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2`}),`Circle`),d=o(s)`
+    width: ${({$fluid:e})=>e?`100%`:`300px`};
+    max-width: 300px;
+    padding: 10px;
+`,f=o(s)`
+    flex: 1 0 0;
+`;function p({averageGrade:e,averageLoad:t,averageSpeech:n,reviewCount:o,labels:s,fluid:l=!1}){let u=[[r(e,o),s.grade],[r(t,o),s.load],[r(n,o),s.speech]];return i(d,{direction:`row`,gap:0,justify:`space-between`,align:`center`,$fluid:l,children:u.map(([e,t])=>a(f,{direction:`column`,gap:0,align:`center`,children:[i(c,{type:`Bigger`,color:`Text.default`,children:e}),i(c,{type:`Smaller`,color:`Text.default`,children:t})]},t))})}export{u as n,p as t};
+//# sourceMappingURL=ReviewScoreSummary-BLC5hSml.js.map
