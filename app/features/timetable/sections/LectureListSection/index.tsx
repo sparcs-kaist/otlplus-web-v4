@@ -402,7 +402,7 @@ const LectureListSection: React.FC<LectureListSectionProps> = ({
     }
 
     const handleAddToTimetable = (lecture: Lecture) => {
-        if (status === "success" && currentTimetableId == null) {
+        if (status !== "idle" && currentTimetableId == null) {
             alert(t("timetable.myTimeTableLectureAddWarning"))
             return
         }

@@ -172,13 +172,19 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                         data: lecture,
                     }),
                 )
-                const addDisabled =
-                    isLectureInTimetable(timetableItems, lecture.id) ||
-                    isLectureAddDisabled({
+                
+                const isAcademicTimetable = 
+                      status === "success" && currentTimetableId === null
+
+                const addDisabled = 
+                      !isAcademicTimetable && 
+                      (isLectureInTimetable(timetableItems, lecture.id) || 
+                       isLectureAddDisabled({
                         status,
                         currentTimetableId,
                         hasOverlap,
-                    })
+                      }))
+
                 return (
                     <React.Fragment key={lecture.id}>
                         <LectureItemWrapper
@@ -260,12 +266,12 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                     <LectureAddButton
                                         ariaLabel={t("timetable.addToTimetable")}
                                         color={theme.colors.Text.default}
+                                        dimmed={isAcademicTimetable}
                                         disabled={addDisabled}
                                         onClick={() => handleAddToTimetable(lecture)}
                                         size={compact ? 30 : 15}
                                         title={
-                                            currentTimetableId == null &&
-                                            status === "success"
+                                            isAcademicTimetable
                                                 ? t(
                                                       "timetable.myTimeTableLectureAddWarning",
                                                   )
