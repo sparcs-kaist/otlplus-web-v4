@@ -19,7 +19,8 @@ export const timetable = {
         "강의는 같은 학기에만 붙여넣을 수 있습니다. {{year}}년 {{semester}}학기로 이동한 뒤 다시 붙여넣어 주세요.",
     pasteLectureConflict:
         "시간이 겹치는 일정이 있습니다. 겹치는 기존 강의·커스텀 블록을 지우고 붙여넣으시겠습니까?",
-    myTimeTableLectureAddWarning: "내 시간표에는 강의를 추가할 수 없습니다.",
+    myTimeTableLectureAddWarning:
+        "학사 시간표에는 과목을 추가할 수 없습니다. 모의 시간표를 선택한 후 추가해 주세요.",
     timetableKeyboardDeleteConfirm: "현재 시간표를 삭제하시겠습니까?",
     copyImage: "이미지로 복사하기",
     exportImage: "이미지로 내보내기",

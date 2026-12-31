@@ -19,7 +19,8 @@ export const timetable = {
         "Lectures can only be pasted into the same semester. Switch to {{semester}} {{year}} and paste again.",
     pasteLectureConflict:
         "Some items overlap. Replace the existing lectures or custom blocks and paste?",
-    myTimeTableLectureAddWarning: "Cannot add lectures to My Timetable.",
+    myTimeTableLectureAddWarning:
+        "You can't add lectures to your academic timetable. Please select a mock timetable first.",
     timetableKeyboardDeleteConfirm:
         "Are you sure you want to delete the current timetable?",
     copyImage: "Copy as Image",

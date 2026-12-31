@@ -360,3 +360,25 @@ it("does not delete a clipboard lecture already in the target when pasting a leg
     )
     expect(operations.removeItems).not.toHaveBeenCalled()
 })
+
+it.each(["Enter", " "])(
+    "alerts instead of adding a lecture to the academic timetable with %j",
+    (key) => {
+        const item = lecture(7)
+        const { operations } = setup([])
+        const alert = vi.fn()
+        vi.stubGlobal("alert", alert)
+        act(() =>
+            useTimetableUIStore.setState({
+                currentTimetableId: null,
+                searchLectures: [item.data as Lecture],
+                hoveredItems: [item],
+            }),
+        )
+        fireEvent.keyDown(document.body, { key })
+        expect(alert).toHaveBeenCalledExactlyOnceWith(
+            "timetable.myTimeTableLectureAddWarning",
+        )
+        expect(operations.addLectures).not.toHaveBeenCalled()
+    },
+)

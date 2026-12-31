@@ -169,11 +169,16 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                         data: lecture,
                     }),
                 )
-                const addDisabled = isLectureAddDisabled({
-                    status,
-                    currentTimetableId,
-                    hasOverlap,
-                })
+                // 학사 시간표에서는 버튼을 눌렀을 때 안내 alert를 띄우기 위해 활성화해 둔다.
+                const isAcademicTimetable =
+                    status === "success" && currentTimetableId === null
+                const addDisabled =
+                    !isAcademicTimetable &&
+                    isLectureAddDisabled({
+                        status,
+                        currentTimetableId,
+                        hasOverlap,
+                    })
                 return (
                     <React.Fragment key={lecture.id}>
                         <LectureItemWrapper
@@ -259,8 +264,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                         onClick={() => handleAddToTimetable(lecture)}
                                         size={compact ? 30 : 15}
                                         title={
-                                            currentTimetableId == null &&
-                                            status === "success"
+                                            isAcademicTimetable
                                                 ? t(
                                                       "timetable.myTimeTableLectureAddWarning",
                                                   )
