@@ -1,0 +1,8 @@
+(function(){try{var e=typeof globalThis<`u`?globalThis:typeof window<`u`?window:typeof global<`u`?global:typeof self<`u`?self:{};e.SENTRY_RELEASE={id:`c7ea42a0809456dd17773e8cdf20a64e9e7cf3d1`};var t=new e.Error().stack;t&&(e._sentryDebugIds=e._sentryDebugIds||{},e._sentryDebugIds[t]=`7810fffa-1a73-45cc-bde7-e7281af52cdb`,e._sentryDebugIdIdentifier=`sentry-dbid-7810fffa-1a73-45cc-bde7-e7281af52cdb`)}catch{}})();import{ct as e,dt as t}from"./jsx-runtime-r_HPtmTi.js";import{n}from"./FlexWrapper-DQSCGRe2.js";import{n as r}from"./emotion-react-jsx-runtime.browser.esm-B2Kl7YgE.js";var i=t(e(),1),a=(e,t)=>{if(typeof t==`string`&&t.includes(`.`)){let[n,r]=t.split(`.`),i=e.colors[n];if(typeof i==`object`&&r&&r in i)return i[r]}return e.colors[t]},o=n.div`
+    color: ${({color:e,theme:t})=>e?a(t,e):`inherit`};
+    font-family: ${({theme:e})=>e.fonts.family.primary};
+    font-size: ${({type:e,theme:t})=>e&&t.fonts[e]&&typeof t.fonts[e]==`object`&&`fontSize`in t.fonts[e]?`${t.fonts[e].fontSize}px`:`inherit`};
+    font-weight: ${({type:e,theme:t})=>e&&t.fonts[e]&&typeof t.fonts[e]==`object`&&`fontWeight`in t.fonts[e]?t.fonts[e].fontWeight:`inherit`};
+    line-height: ${({type:e,theme:t})=>e&&t.fonts[e]&&typeof t.fonts[e]==`object`&&`lineHeight`in t.fonts[e]?`${t.fonts[e].lineHeight}px`:`inherit`};
+`,s=i.memo(({children:e,...t})=>r(o,{...t,children:e}));export{s as t};
+//# sourceMappingURL=Typography-gLCh5hJh.js.map
