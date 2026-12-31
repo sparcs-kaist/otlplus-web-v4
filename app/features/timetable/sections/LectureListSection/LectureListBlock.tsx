@@ -260,6 +260,7 @@ const LectureListBlock: React.FC<LectureListBlockProps> = ({
                                     <LectureAddButton
                                         ariaLabel={t("timetable.addToTimetable")}
                                         color={theme.colors.Text.default}
+                                        dimmed={isAcademicTimetable}
                                         disabled={addDisabled}
                                         onClick={() => handleAddToTimetable(lecture)}
                                         size={compact ? 30 : 15}
